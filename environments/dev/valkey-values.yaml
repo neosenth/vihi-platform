@@ -1,0 +1,13 @@
+architecture: standalone
+
+auth:
+  existingSecret: valkey-auth
+  existingSecretPasswordKey: valkey-password
+
+master:
+  persistence:
+    enabled: true
+    size: 10Gi
+
+metrics:
+  enabled: true

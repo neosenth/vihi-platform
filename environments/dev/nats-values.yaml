@@ -1,0 +1,28 @@
+config:
+  cluster:
+    enabled: false
+
+  jetstream:
+    enabled: true
+    fileStore:
+      enabled: true
+      pvc:
+        enabled: true
+        size: 20Gi
+    memoryStore:
+      enabled: false
+
+  merge:
+    authorization:
+      token: << $NATS_AUTH_TOKEN >>
+
+container:
+  env:
+    NATS_AUTH_TOKEN:
+      valueFrom:
+        secretKeyRef:
+          name: nats-auth
+          key: token
+
+promExporter:
+  enabled: true

@@ -1,0 +1,17 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: platform-health
+  namespace: observability
+spec:
+  groups:
+    - name: platform.health
+      rules:
+        - alert: PlatformTargetDown
+          expr: up{namespace=~"observability|data|cache|networking"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "A platform scrape target is down"
+            description: "Target {{ $labels.job }} / {{ $labels.instance }} in {{ $labels.namespace }} is down."

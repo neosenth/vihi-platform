@@ -1,0 +1,17 @@
+alloy:
+  configMap:
+    content: |
+      logging {
+        level  = "info"
+        format = "logfmt"
+      }
+
+      prometheus.exporter.unix "default" {}
+
+      prometheus.scrape "self" {
+        targets = prometheus.exporter.unix.default.targets
+        forward_to = []
+      }
+
+controller:
+  replicas: 1

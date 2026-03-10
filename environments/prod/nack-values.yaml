@@ -1,0 +1,14 @@
+jetstream:
+  enabled: true
+  nats:
+    url: nats://nats.messaging.svc.cluster.local:4222
+
+namespaced: false
+
+resources:
+  requests:
+    cpu: 150m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi

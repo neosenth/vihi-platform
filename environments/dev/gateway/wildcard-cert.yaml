@@ -1,0 +1,31 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: letsencrypt-dns
+  namespace: networking
+spec:
+  acme:
+    email: admin@neosenth.com
+    server: https://acme-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: letsencrypt-dns-account-key
+    solvers:
+      - dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: cloudflare-api-token
+              key: cloudflare_api_token
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: vihi-wildcard
+  namespace: networking
+spec:
+  secretName: vihi-wildcard-tls
+  issuerRef:
+    name: letsencrypt-dns
+    kind: Issuer
+  dnsNames:
+    - dev.vihi.neosenth.com
+    - "*.dev.vihi.neosenth.com"

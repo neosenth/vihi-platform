@@ -1,0 +1,13 @@
+# Local kubeconfig overrides
+kubeconfig.yaml
+*.kubeconfig
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+
+# Temporary decrypted secrets
+*.dec.yaml
+.decrypted~*.yaml

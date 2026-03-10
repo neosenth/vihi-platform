@@ -1,0 +1,26 @@
+provider: cloudflare
+policy: upsert-only
+registry: txt
+txtOwnerId: vihi-prod
+interval: 1m
+
+global:
+  security:
+    allowInsecureImages: true
+
+image:
+  registry: registry.k8s.io
+  repository: external-dns/external-dns
+  tag: v0.18.0
+
+sources:
+  - service
+  - ingress
+  - gateway-httproute
+
+domainFilters:
+  - prod.vihi.neosenth.com
+
+cloudflare:
+  secretName: cloudflare-api-token
+  proxied: true

@@ -1,0 +1,4 @@
+creation_rules:
+  - path_regex: ".*\\.enc\\.ya?ml$"
+    encrypted_regex: "^(data|stringData)$"
+    age: ["age1n66ze3hmh687x8f35ch7f94vlvwwrvyxwy47tfs95emr8ujhx5zq8nsfud"]

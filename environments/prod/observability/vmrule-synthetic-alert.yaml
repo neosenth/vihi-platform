@@ -1,0 +1,18 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: synthetic-alerts
+  namespace: observability
+spec:
+  groups:
+    - name: synthetic.alerts
+      rules:
+        - alert: SyntheticProdAlert
+          expr: vector(1)
+          for: 1m
+          labels:
+            severity: warning
+            source: synthetic
+          annotations:
+            summary: "Synthetic test alert for prod notification pipeline"
+            description: "This alert is used to validate Alertmanager email delivery."
