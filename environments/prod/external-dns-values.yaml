@@ -19,8 +19,8 @@ sources:
   - gateway-httproute
 
 domainFilters:
-  - prod.vihi.neosenth.com
+  - vihi.neosenth.com
 
 cloudflare:
   secretName: cloudflare-api-token
-  proxied: true
+  proxied: false
