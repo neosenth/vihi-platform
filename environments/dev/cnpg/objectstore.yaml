@@ -6,7 +6,7 @@ metadata:
 spec:
   retentionPolicy: "7d"
   configuration:
-    destinationPath: s3://vihi-postgres-backup-dev/
+    destinationPath: s3://vihi-postgres-backup-dev
     endpointURL: https://43f2d1f6bbfbdf54254bee964c1e22ee.r2.cloudflarestorage.com
     s3Credentials:
       accessKeyId:
