@@ -1,5 +1,9 @@
 architecture: standalone
 
+# Enable FLUSHALL/FLUSHDB for cache management (disabled by default in Bitnami chart)
+primary:
+  disableCommands: []
+
 auth:
   existingSecret: valkey-auth
   existingSecretPasswordKey: valkey-password

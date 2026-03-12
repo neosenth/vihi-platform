@@ -7,6 +7,9 @@ spec:
   instances: 1
   imageName: codesark/postgresql-hybrid-17:17.0
   enableSuperuserAccess: true
+  postgresql:
+    shared_preload_libraries:
+      - timescaledb
   superuserSecret:
     name: cnpg-superuser
   bootstrap:
