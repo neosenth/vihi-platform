@@ -1,0 +1,52 @@
+# Read-only + Telepresence permissions for developers.
+# Read: get, list, watch on most resources.
+# Telepresence: create on pods/portforward, create on services (network routing probe).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: developer-readonly-telepresence
+  labels:
+    app.kubernetes.io/name: developer-readonly-telepresence
+rules:
+  # --- Read-only: core resources ---
+  - apiGroups: [""]
+    resources:
+      - namespaces
+      - pods
+      - pods/log
+      - pods/status
+      - services
+      - configmaps
+      - secrets
+      - endpoints
+      - events
+      - persistentvolumeclaims
+      - persistentvolumeclaims/status
+      - serviceaccounts
+      - limitranges
+      - resourcequotas
+      - resourcequotas/status
+      - replicationcontrollers
+      - replicationcontrollers/status
+    verbs: ["get", "list", "watch"]
+  # --- Read-only: apps ---
+  - apiGroups: ["apps"]
+    resources:
+      - deployments
+      - replicasets
+      - statefulsets
+    verbs: ["get", "list", "watch"]
+  # --- Read-only: networking ---
+  - apiGroups: ["networking.k8s.io"]
+    resources:
+      - ingresses
+      - networkpolicies
+    verbs: ["get", "list", "watch"]
+  # --- Telepresence: port-forward (connect to traffic-manager and agents) ---
+  - apiGroups: [""]
+    resources: ["pods/portforward"]
+    verbs: ["create"]
+  # --- Telepresence: create services (network routing probe) ---
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["create"]

@@ -1,0 +1,30 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: developer-readonly-telepresence
+  labels:
+    app.kubernetes.io/name: developer-readonly-telepresence
+subjects:
+  - kind: ServiceAccount
+    name: developer
+    namespace: ambassador
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: developer-readonly-telepresence
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: traffic-manager-connect
+  namespace: ambassador
+  labels:
+    app.kubernetes.io/name: traffic-manager-connect
+subjects:
+  - kind: ServiceAccount
+    name: developer
+    namespace: ambassador
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: traffic-manager-connect

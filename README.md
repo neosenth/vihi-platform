@@ -20,6 +20,7 @@ This repo intentionally does **not** use Kustomize and is **not** Flux-reconcile
 - `scripts` - deterministic Helm install/upgrade/verify helpers
 - `docs` - operation runbooks and prerequisites
   - includes `docs/SECRETS.md` for SOPS-managed secret flow
+  - includes `docs/DEVELOPER-ACCESS.md` for developer service account and Telepresence
 
 ## Helm-only workflow
 

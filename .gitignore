@@ -1,6 +1,7 @@
 # Local kubeconfig overrides
 kubeconfig.yaml
 *.kubeconfig
+developer-kubeconfig.yaml
 
 # macOS
 .DS_Store

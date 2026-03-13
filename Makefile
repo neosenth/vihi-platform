@@ -1,7 +1,10 @@
-.PHONY: tree check repos lock secrets install verify upgrade
+.PHONY: tree check repos lock secrets install verify upgrade developer-rbac developer-token developer-kubeconfig
 
 ENV ?= dev
 COMPONENT ?=
+DURATION ?= 24h
+KUBECONFIG_OUTPUT ?= developer-kubeconfig.yaml
+KUBECONFIG_DURATION ?= 8h
 
 tree:
 	@echo "vihi-platform-ops (helm-only)"
@@ -18,6 +21,7 @@ check:
 	@test -f scripts/ensure-namespaces.sh
 	@test -f scripts/apply-gateway-manifests.sh
 	@test -f scripts/apply-observability-manifests.sh
+	@test -f scripts/apply-developer-rbac.sh
 	@test -f scripts/install-env.sh
 	@test -f environments/$(ENV)/chart-versions.env
 	@echo "OK"
@@ -40,3 +44,12 @@ verify:
 upgrade:
 	@test -n "$(COMPONENT)" || (echo "Set COMPONENT=<name>"; exit 1)
 	@./scripts/upgrade-component.sh "$(ENV)" "$(COMPONENT)"
+
+developer-rbac:
+	@./scripts/apply-developer-rbac.sh "$(ENV)"
+
+developer-token:
+	@kubectl create token developer -n ambassador --duration="$(DURATION)"
+
+developer-kubeconfig:
+	@./scripts/create-developer-kubeconfig.sh "$(KUBECONFIG_OUTPUT)" "$(KUBECONFIG_DURATION)"
