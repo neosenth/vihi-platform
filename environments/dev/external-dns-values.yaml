@@ -18,8 +18,9 @@ sources:
   - ingress
   - gateway-httproute
 
+# Must match the Cloudflare zone (neosenth.com); vihi.* records are subdomains of this zone
 domainFilters:
-  - vihi.neosenth.com
+  - neosenth.com
 
 cloudflare:
   secretName: cloudflare-api-token
