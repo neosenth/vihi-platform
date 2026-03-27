@@ -4,7 +4,7 @@ metadata:
   name: vihi-postgres-backup
   namespace: data
 spec:
-  schedule: "0 2,14 * * *"
+  schedule: "0 0 2,14 * * *"
   backupOwnerReference: self
   cluster:
     name: vihi-postgres
