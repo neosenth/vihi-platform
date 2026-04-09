@@ -1,0 +1,18 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMServiceScrape
+metadata:
+  name: vihi-feed-ml-admin
+  namespace: observability
+spec:
+  namespaceSelector:
+    matchNames:
+      - vihi
+  selector:
+    matchLabels:
+      observability.neosenth.com/scrape: "true"
+      observability.neosenth.com/metrics-port: admin
+      observability.neosenth.com/service: feed-ml
+  endpoints:
+    - port: admin
+      path: /metrics
+      interval: 30s
