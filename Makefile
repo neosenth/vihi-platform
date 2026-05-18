@@ -1,4 +1,4 @@
-.PHONY: tree check repos lock secrets install verify upgrade developer-rbac developer-token developer-kubeconfig configure-contexts context-dev context-prod current-context parity-preflight prod-preflight
+.PHONY: tree check repos lock secrets flux-bootstrap install verify upgrade developer-rbac developer-token developer-kubeconfig configure-contexts context-dev context-prod current-context parity-preflight prod-preflight
 
 ENV ?= dev
 COMPONENT ?=
@@ -26,9 +26,12 @@ check:
 	@test -f scripts/ensure-namespaces.sh
 	@test -f scripts/apply-gateway-manifests.sh
 	@test -f scripts/apply-observability-manifests.sh
+	@test -f scripts/apply-flux-bootstrap.sh
 	@test -f scripts/apply-developer-rbac.sh
 	@test -f scripts/install-env.sh
 	@test -f environments/$(ENV)/chart-versions.env
+	@test -f environments/$(ENV)/flux-bootstrap/gitops-sync.yaml
+	@test -f environments/$(ENV)/secrets/flux-bootstrap.enc.yaml
 	@echo "OK"
 
 repos:
@@ -64,6 +67,9 @@ install:
 
 secrets:
 	@./scripts/apply-secrets.sh "$(ENV)"
+
+flux-bootstrap:
+	@./scripts/apply-flux-bootstrap.sh "$(ENV)"
 
 verify:
 	@./scripts/verify-env.sh "$(ENV)"

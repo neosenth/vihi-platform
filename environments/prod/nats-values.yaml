@@ -21,7 +21,7 @@ config:
 container:
   resources:
     requests:
-      cpu: 100m
+      cpu: 75m
       memory: 128Mi
     limits:
       cpu: 500m
@@ -36,7 +36,7 @@ container:
 reloader:
   resources:
     requests:
-      cpu: 25m
+      cpu: 10m
       memory: 64Mi
     limits:
       cpu: 200m
@@ -46,7 +46,7 @@ promExporter:
   enabled: true
   resources:
     requests:
-      cpu: 25m
+      cpu: 10m
       memory: 64Mi
     limits:
       cpu: 200m

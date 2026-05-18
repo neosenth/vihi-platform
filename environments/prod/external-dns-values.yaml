@@ -3,6 +3,7 @@ policy: upsert-only
 registry: txt
 txtOwnerId: vihi-prod
 interval: 1m
+resourcesPreset: none
 
 global:
   security:
@@ -27,7 +28,7 @@ cloudflare:
 
 resources:
   requests:
-    cpu: 50m
+    cpu: 25m
     memory: 64Mi
   limits:
     cpu: 200m

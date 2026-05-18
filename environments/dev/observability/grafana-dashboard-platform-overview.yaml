@@ -42,7 +42,7 @@ data:
       "tags": ["platform", "dev"],
       "templating": {"list": []},
       "time": {"from": "now-6h", "to": "now"},
-      "title": "Vihi Platform Overview (Dev)",
+      "title": "ViHi Platform Overview (Dev)",
       "timezone": "browser",
       "version": 1
     }

@@ -16,7 +16,7 @@ vmsingle:
           storage: 50Gi
     resources:
       requests:
-        cpu: 150m
+        cpu: 100m
         memory: 512Mi
       limits:
         cpu: "1"
@@ -27,7 +27,7 @@ vmagent:
   spec:
     resources:
       requests:
-        cpu: 50m
+        cpu: 25m
         memory: 200Mi
       limits:
         cpu: 200m
@@ -38,7 +38,7 @@ vmalert:
   spec:
     resources:
       requests:
-        cpu: 50m
+        cpu: 25m
         memory: 200Mi
       limits:
         cpu: 200m
@@ -66,12 +66,14 @@ alertmanager:
 
 grafana:
   enabled: true
+  deploymentStrategy:
+    type: Recreate
   persistence:
     enabled: true
     size: 5Gi
   resources:
     requests:
-      cpu: 50m
+      cpu: 25m
       memory: 128Mi
     limits:
       cpu: 500m

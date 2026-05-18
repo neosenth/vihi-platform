@@ -153,6 +153,7 @@ case "$COMPONENT" in
     ;;
   flux)
     install_component flux2 fluxcd-community/flux2 "${FLUX2_VERSION}" flux-system flux-values.yaml
+    "$ROOT_DIR/scripts/apply-flux-bootstrap.sh" "$ENV_NAME"
     ;;
   *)
     echo "Unsupported component: $COMPONENT"

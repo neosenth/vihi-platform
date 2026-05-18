@@ -1,3 +1,39 @@
 installCRDs: true
 multitenancy:
   enabled: false
+
+helmController:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+
+imageAutomationController:
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+
+imageReflectionController:
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+
+kustomizeController:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+
+notificationController:
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+
+sourceController:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi

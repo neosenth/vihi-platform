@@ -1,6 +1,6 @@
 # vihi-platform-ops
 
-Helm-only operations repository for Vihi platform dependencies.
+Helm-only operations repository for ViHi platform dependencies.
 
 This repo intentionally does **not** use Kustomize and is **not** Flux-reconciled for platform/stateful components.
 

@@ -4,7 +4,7 @@ metadata:
   name: vihi-postgres
   namespace: data
 spec:
-  instances: 2
+  instances: 3
   imageName: codesark/postgresql-hybrid-17:17.0
   enableSuperuserAccess: true
   postgresql:
@@ -23,7 +23,7 @@ spec:
     size: 40Gi
   resources:
     requests:
-      cpu: 250m
+      cpu: 150m
       memory: 512Mi
     limits:
       cpu: "1"
