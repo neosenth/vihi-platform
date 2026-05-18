@@ -1,2 +1,9 @@
 # CNPG operator values for prod.
 # Keep minimal unless specific tuning is required.
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 300m
+    memory: 512Mi

@@ -9,7 +9,7 @@ spec:
       namespace: networking
       sectionName: https
   hostnames:
-    - grafana.prod.vihi.neosenth.com
+    - grafana.vihi.neosenth.com
   rules:
     - matches:
         - path:

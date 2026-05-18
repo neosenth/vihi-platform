@@ -14,6 +14,8 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENV_DIR="$ROOT_DIR/environments/$ENV_NAME"
 VERSIONS_FILE="$ENV_DIR/chart-versions.env"
 
+"$ROOT_DIR/scripts/require-context.sh" "$ENV_NAME"
+
 if [ ! -f "$VERSIONS_FILE" ]; then
   echo "Missing version lock file: $VERSIONS_FILE"
   echo "Run: make lock ENV=$ENV_NAME"
@@ -27,6 +29,12 @@ if helm plugin list 2>/dev/null | awk '{print $1}' | grep -qx "diff"; then
   HELM_DIFF_AVAILABLE="true"
 else
   HELM_DIFF_AVAILABLE="false"
+fi
+
+if [ "$ENV_NAME" = "prod" ] && [ "$HELM_DIFF_AVAILABLE" != "true" ]; then
+  echo "helm-diff plugin is required for production changes."
+  echo "Install it before running prod upgrades."
+  exit 1
 fi
 
 install_component() {
@@ -71,6 +79,11 @@ case "$COMPONENT" in
     install_component cert-manager jetstack/cert-manager "${CERT_MANAGER_VERSION}" cert-manager cert-manager-values.yaml
     ;;
   external-dns)
+    if [ "$ENV_NAME" = "prod" ] && [ "${VALIDATE_CLOUDFLARE_TOKEN:-false}" = "true" ]; then
+      "$ROOT_DIR/scripts/validate-cloudflare-token.sh" "$ENV_NAME"
+    elif [ "$ENV_NAME" = "prod" ]; then
+      echo "Skipping Cloudflare token validation. Set VALIDATE_CLOUDFLARE_TOKEN=true to enable."
+    fi
     install_component external-dns bitnami/external-dns "${EXTERNAL_DNS_VERSION}" networking external-dns-values.yaml
     ;;
   envoy-gateway)
@@ -85,6 +98,9 @@ case "$COMPONENT" in
     ;;
   valkey)
     install_component valkey bitnami/valkey "${VALKEY_VERSION}" cache valkey-values.yaml
+    if [ -f "$ENV_DIR/valkey-primary-service.yaml" ]; then
+      kubectl apply -f "$ENV_DIR/valkey-primary-service.yaml"
+    fi
     ;;
   nats)
     install_component nats nats/nats "${NATS_VERSION}" messaging nats-values.yaml

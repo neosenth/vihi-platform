@@ -1,7 +1,7 @@
 config:
   cluster:
     enabled: true
-    replicas: 2
+    replicas: 3
 
   jetstream:
     enabled: true
@@ -9,7 +9,8 @@ config:
       enabled: true
       pvc:
         enabled: true
-        size: 100Gi
+        storageClassName: standard
+        size: 20Gi
     memoryStore:
       enabled: false
 
@@ -18,6 +19,13 @@ config:
       token: << $NATS_AUTH_TOKEN >>
 
 container:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
   env:
     NATS_AUTH_TOKEN:
       valueFrom:
@@ -25,5 +33,21 @@ container:
           name: nats-auth
           key: token
 
+reloader:
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
 promExporter:
   enabled: true
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi

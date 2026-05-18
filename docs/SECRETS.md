@@ -22,8 +22,21 @@ sops environments/prod/secrets/platform-secrets.enc.yaml
 ## Apply secrets
 
 ```bash
+make context-prod
 make secrets ENV=prod
 ```
+
+## Validate Cloudflare token
+
+`external-dns` depends on the `cloudflare-api-token` secret. Validate the token
+before production DNS rollout:
+
+```bash
+./scripts/validate-cloudflare-token.sh prod
+```
+
+If validation fails, rotate the token in Cloudflare, update the SOPS file, and
+apply secrets again before deploying `external-dns`.
 
 ## PostgreSQL admin enablement
 

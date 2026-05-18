@@ -5,3 +5,11 @@ config:
 
 deployment:
   replicas: 2
+  envoyGateway:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 300m
+        memory: 512Mi

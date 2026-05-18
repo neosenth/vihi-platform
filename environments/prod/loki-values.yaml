@@ -22,7 +22,24 @@ singleBinary:
   replicas: 1
   persistence:
     enabled: true
-    size: 100Gi
+    storageClass: standard
+    size: 20Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+gateway:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
 
 write:
   replicas: 0
@@ -40,4 +57,7 @@ resultsCache:
   enabled: false
 
 lokiCanary:
+  enabled: false
+
+test:
   enabled: false

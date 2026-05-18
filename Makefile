@@ -1,4 +1,4 @@
-.PHONY: tree check repos lock secrets install verify upgrade developer-rbac developer-token developer-kubeconfig
+.PHONY: tree check repos lock secrets install verify upgrade developer-rbac developer-token developer-kubeconfig configure-contexts context-dev context-prod current-context parity-preflight prod-preflight
 
 ENV ?= dev
 COMPONENT ?=
@@ -17,6 +17,11 @@ check:
 	@echo "Validating required files..."
 	@test -f README.md
 	@test -f docs/OPERATIONS.md
+	@test -f scripts/configure-kubecontexts.sh
+	@test -f scripts/context-settings.sh
+	@test -f scripts/parity-preflight.sh
+	@test -f scripts/require-context.sh
+	@test -f scripts/use-context.sh
 	@test -f scripts/helm-repos.sh
 	@test -f scripts/ensure-namespaces.sh
 	@test -f scripts/apply-gateway-manifests.sh
@@ -28,6 +33,28 @@ check:
 
 repos:
 	@./scripts/helm-repos.sh
+
+configure-contexts:
+	@./scripts/configure-kubecontexts.sh
+
+context-dev:
+	@./scripts/use-context.sh dev
+
+context-prod:
+	@./scripts/use-context.sh prod
+
+current-context:
+	@kubectl config current-context
+
+parity-preflight:
+	@./scripts/parity-preflight.sh
+
+prod-preflight:
+	@./scripts/require-context.sh prod
+	@./scripts/parity-preflight.sh
+	@sops -d environments/prod/secrets/platform-secrets.enc.yaml >/dev/null
+	@if [ "$${VALIDATE_CLOUDFLARE_TOKEN:-false}" = "true" ]; then ./scripts/validate-cloudflare-token.sh prod; else echo "Skipping Cloudflare token validation. Set VALIDATE_CLOUDFLARE_TOKEN=true to enable."; fi
+	@echo "prod preflight passed"
 
 lock:
 	@./scripts/lock-chart-versions.sh "$(ENV)"

@@ -6,19 +6,43 @@ defaultRules:
 vmsingle:
   enabled: true
   spec:
-    retentionPeriod: "30d"
+    retentionPeriod: "14d"
     storage:
+      storageClassName: standard
       accessModes:
         - ReadWriteOnce
       resources:
         requests:
-          storage: 200Gi
+          storage: 50Gi
+    resources:
+      requests:
+        cpu: 150m
+        memory: 512Mi
+      limits:
+        cpu: "1"
+        memory: 1500Mi
 
 vmagent:
   enabled: true
+  spec:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 200Mi
+      limits:
+        cpu: 200m
+        memory: 500Mi
 
 vmalert:
   enabled: true
+  spec:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 200Mi
+      limits:
+        cpu: 200m
+        memory: 500Mi
 
 alertmanager:
   enabled: true
@@ -31,12 +55,26 @@ alertmanager:
             - ReadWriteOnce
           resources:
             requests:
-              storage: 20Gi
+              storage: 2Gi
+    resources:
+      requests:
+        cpu: 30m
+        memory: 56Mi
+      limits:
+        cpu: 100m
+        memory: 256Mi
 
 grafana:
   enabled: true
   persistence:
     enabled: true
-    size: 20Gi
+    size: 5Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
   ingress:
     enabled: false

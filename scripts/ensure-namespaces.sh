@@ -8,6 +8,10 @@ NAMESPACES=(
   messaging
   networking
   cnpg-system
+  observability
+  cert-manager
+  gateway-system
+  flux-system
 )
 
 for ns in "${NAMESPACES[@]}"; do

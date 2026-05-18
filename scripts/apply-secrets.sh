@@ -11,6 +11,8 @@ ENV_NAME="$1"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SECRETS_DIR="$ROOT_DIR/environments/$ENV_NAME/secrets"
 
+"$ROOT_DIR/scripts/require-context.sh" "$ENV_NAME"
+
 if ! command -v sops >/dev/null 2>&1; then
   echo "sops not found in PATH."
   exit 1

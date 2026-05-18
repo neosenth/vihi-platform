@@ -11,28 +11,33 @@ auth:
 master:
   persistence:
     enabled: true
-    size: 30Gi
+    size: 10Gi
   resources:
     requests:
-      cpu: "300m"
-      memory: "1Gi"
+      cpu: "100m"
+      memory: "256Mi"
     limits:
-      cpu: "1000m"
-      memory: "2Gi"
+      cpu: "500m"
+      memory: "1Gi"
 
 replica:
   disableCommands: []
   replicaCount: 1
   persistence:
     enabled: true
-    size: 30Gi
+    size: 10Gi
   resources:
     requests:
-      cpu: "300m"
-      memory: "1Gi"
+      cpu: "100m"
+      memory: "256Mi"
     limits:
-      cpu: "1000m"
-      memory: "2Gi"
+      cpu: "500m"
+      memory: "1Gi"
 
 metrics:
   enabled: true
+
+sentinel:
+  enabled: true
+  replicaCount: 3
+  quorum: 2
