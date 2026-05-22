@@ -1,5 +1,8 @@
 architecture: replication
 
+image:
+  tag: sha256-a3c580c005e12c3e0f97a3d6d703ca2d361c917457a35b080880de18b0fcd8d3
+
 # Enable FLUSHALL/FLUSHDB for cache management (disabled by default in Bitnami chart)
 primary:
   replicaCount: 1
@@ -36,6 +39,8 @@ replica:
 
 metrics:
   enabled: true
+  image:
+    tag: sha256-3326f940f59cd06f0a96aeca2ab78c02b1dd2fd209a8d52b0317c4c3a24530b1
   resources:
     requests:
       cpu: "25m"
@@ -46,6 +51,8 @@ metrics:
 
 sentinel:
   enabled: true
+  image:
+    tag: sha256-8bdd4ab1da2a292416b5b4b028cb1d44a7cfd497aaf44a38bae5d1ab022f1f9a
   quorum: 2
   resources:
     requests:
@@ -54,3 +61,11 @@ sentinel:
     limits:
       cpu: "150m"
       memory: "192Mi"
+
+volumePermissions:
+  image:
+    tag: sha256-adae21f6ed170911d03d2cfc2c719f6767ba7c0b6a8d9476051940d55ed39244
+
+kubectl:
+  image:
+    tag: sha256-e2b97dde9666986c61c56d49aae85a714b89b69392baa531438e74ec34096fb4
