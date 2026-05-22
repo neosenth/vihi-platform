@@ -2,13 +2,8 @@ architecture: replication
 
 # Enable FLUSHALL/FLUSHDB for cache management (disabled by default in Bitnami chart)
 primary:
+  replicaCount: 1
   disableCommands: []
-
-auth:
-  existingSecret: valkey-auth
-  existingSecretPasswordKey: valkey-password
-
-master:
   persistence:
     enabled: true
     size: 10Gi
@@ -20,9 +15,13 @@ master:
       cpu: "500m"
       memory: "1Gi"
 
+auth:
+  existingSecret: valkey-auth
+  existingSecretPasswordKey: valkey-password
+
 replica:
   disableCommands: []
-  replicaCount: 1
+  replicaCount: 3
   persistence:
     enabled: true
     size: 10Gi
@@ -39,5 +38,4 @@ metrics:
 
 sentinel:
   enabled: true
-  replicaCount: 3
   quorum: 2
