@@ -12,7 +12,7 @@ ENV_NAME="$1"
 
 echo "Verifying core platform namespaces for env: $ENV_NAME"
 
-kubectl get ns cert-manager networking gateway-system cnpg-system data cache messaging observability flux-system
+kubectl get ns cert-manager networking gateway-system cnpg-system data cache messaging observability flux-system netbird-system
 kubectl get pods -n cert-manager
 kubectl get pods -n networking
 kubectl get pods -n gateway-system
@@ -22,6 +22,7 @@ kubectl get pods -n cache
 kubectl get pods -n messaging
 kubectl get pods -n observability
 kubectl get pods -n flux-system
+kubectl get pods -n netbird-system
 
 echo "Checking stateful workloads..."
 kubectl get sts -n data
@@ -33,3 +34,4 @@ kubectl get sts -n messaging
 kubectl get pvc -n data
 kubectl get pvc -n cache
 kubectl get pvc -n messaging
+kubectl get svc -n netbird-system

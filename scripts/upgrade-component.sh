@@ -90,6 +90,9 @@ case "$COMPONENT" in
     install_component envoy-gateway oci://docker.io/envoyproxy/gateway-helm "${ENVOY_GATEWAY_VERSION}" gateway-system envoy-gateway-values.yaml
     "$ROOT_DIR/scripts/apply-gateway-manifests.sh" "$ENV_NAME"
     ;;
+  netbird)
+    "$ROOT_DIR/scripts/apply-netbird-manifests.sh" "$ENV_NAME"
+    ;;
   postgres)
     "$ROOT_DIR/scripts/ensure-namespaces.sh"
     install_component cnpg-operator cnpg/cloudnative-pg "${CNPG_VERSION}" cnpg-system cnpg-operator-values.yaml
@@ -157,7 +160,7 @@ case "$COMPONENT" in
     ;;
   *)
     echo "Unsupported component: $COMPONENT"
-    echo "Supported: cert-manager, external-dns, envoy-gateway, postgres, valkey, nats, victoria-metrics, loki, alloy, flux"
+    echo "Supported: cert-manager, external-dns, envoy-gateway, netbird, postgres, valkey, nats, victoria-metrics, loki, alloy, flux"
     exit 1
     ;;
 esac

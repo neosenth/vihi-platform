@@ -27,6 +27,7 @@ check:
 	@test -f scripts/apply-gateway-manifests.sh
 	@test -f scripts/apply-observability-manifests.sh
 	@test -f scripts/apply-flux-bootstrap.sh
+	@test -f scripts/apply-netbird-manifests.sh
 	@test -f scripts/apply-developer-rbac.sh
 	@test -f scripts/install-env.sh
 	@test -f environments/$(ENV)/chart-versions.env

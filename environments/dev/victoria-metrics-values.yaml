@@ -27,6 +27,11 @@ alertmanager:
 
 grafana:
   enabled: true
+  grafana.ini:
+    server:
+      domain: victoria-metrics-grafana.observability.svc.dev.k8s
+      enable_gzip: true
+      root_url: http://victoria-metrics-grafana.observability.svc.dev.k8s/
   ingress:
     enabled: false
 

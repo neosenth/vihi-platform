@@ -12,6 +12,7 @@ NAMESPACES=(
   cert-manager
   gateway-system
   flux-system
+  netbird-system
 )
 
 for ns in "${NAMESPACES[@]}"; do

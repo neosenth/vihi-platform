@@ -12,6 +12,7 @@ This repo intentionally does **not** use Kustomize and is **not** Flux-reconcile
 - GitOps: FluxCD bootstrap tooling (apps can remain in `vihi-gitops`)
 - Observability: VictoriaMetrics stack + Alertmanager + Grafana + Alloy + Loki
 - Gateway edge: Envoy Gateway + cert-manager + external-dns (Cloudflare)
+- Private access: NetBird cluster service routing + DNS bridge
 
 ## Repository layout
 
@@ -21,6 +22,7 @@ This repo intentionally does **not** use Kustomize and is **not** Flux-reconcile
 - `docs` - operation runbooks and prerequisites
   - includes `docs/SECRETS.md` for SOPS-managed secret flow
   - includes `docs/DEVELOPER-ACCESS.md` for developer service account and Telepresence
+  - includes `docs/NETBIRD.md` for private cluster service access
 
 ## Helm-only workflow
 

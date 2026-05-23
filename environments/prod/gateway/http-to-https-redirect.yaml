@@ -10,7 +10,6 @@ spec:
   hostnames:
     - vihi.neosenth.com
     - api.vihi.neosenth.com
-    - grafana.vihi.neosenth.com
   rules:
     - filters:
         - type: RequestRedirect

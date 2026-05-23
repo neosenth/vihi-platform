@@ -11,6 +11,9 @@ Helm-only component mapping used by `scripts/upgrade-component.sh`.
 - envoy-gateway
   - chart: `oci://docker.io/envoyproxy/gateway-helm`
   - namespace: `gateway-system`
+- netbird
+  - manifests: `environments/<env>/netbird`
+  - namespace: `netbird-system`
 - postgres
   - chart: `cnpg/cloudnative-pg` (operator)
   - plugin: `barman-cloud.cloudnative-pg.io`
