@@ -71,13 +71,13 @@ spec:
             description: "feed-ml has a degraded hard dependency or stalled consumer activity."
             runbook_path: "docs/runbooks/feed-ml-runtime-degraded.md"
         - alert: FeedMLConsumerFailureSpike
-          expr: sum by (subject) (rate(feed_ml_consumer_events_total{outcome="failure"}[5m])) > 0.05
+          expr: sum by (subject, error_class) (rate(feed_ml_consumer_failures_total[5m])) > 0.05
           for: 10m
           labels:
             severity: warning
           annotations:
             summary: "feed-ml consumer failures are spiking for {{ $labels.subject }}"
-            description: "feed-ml stream consumer {{ $labels.subject }} is repeatedly failing message processing."
+            description: "feed-ml stream consumer {{ $labels.subject }} is repeatedly failing message processing with {{ $labels.error_class }}."
             runbook_path: "docs/runbooks/feed-ml-runtime-degraded.md"
         - alert: FeedMLPendingGigReconcileHigh
           expr: max(feed_ml_pending_gig_reconcile) > 500
