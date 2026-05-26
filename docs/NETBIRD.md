@@ -33,9 +33,11 @@ The DNS bridge rewrites:
 Example names:
 
 - `gateway.vihi.svc.dev.k8s`
+- `admin.dev.k8s`
 - `nats.messaging.svc.dev.k8s`
 - `vihi-postgres-rw.data.svc.dev.k8s`
 - `gateway.vihi.svc.prod.k8s`
+- `admin.prod.k8s`
 
 ## NetBird Dashboard
 

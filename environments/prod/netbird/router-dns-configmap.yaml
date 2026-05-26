@@ -13,6 +13,10 @@ data:
         health :18080
         ready :18081
         rewrite stop {
+            name exact admin.prod.k8s admin-web.vihi.svc.cluster.local
+            answer name admin-web.vihi.svc.cluster.local admin.prod.k8s
+        }
+        rewrite stop {
             name regex (.*)\.prod\.k8s {1}.cluster.local
             answer name (.*)\.cluster\.local {1}.prod.k8s
         }
