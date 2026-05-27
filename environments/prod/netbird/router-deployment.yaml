@@ -50,7 +50,7 @@ spec:
                 --setup-key "$NB_SETUP_KEY" \
                 --hostname "$NB_HOSTNAME" \
                 --interface-name wt0 \
-                --disable-firewall=false \
+                --disable-firewall=true \
                 --log-file console \
                 --foreground-mode &
               netbird_pid="$!"
