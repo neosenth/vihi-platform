@@ -13,6 +13,13 @@ Each environment keeps a single encrypted file. These files are encrypted with S
 - `cnpg-app` in namespace `data`
 - `cnpg-backup-r2` in namespace `data`
 
+In addition, `environments/<env>/secrets/ops-tools-secrets.enc.yaml` contains
+credentials for the internal admin UIs (see `docs/OPS-TOOLS.md`):
+
+- `ops-tools-auth` in namespace `data` (pgAdmin login)
+- `ops-tools-auth` in namespace `cache` (Redis Commander HTTP basic auth)
+- `nui-cli-contexts` in namespace `messaging` (pre-loaded NUI NATS connection)
+
 ## Edit secrets safely
 
 ```bash

@@ -158,9 +158,12 @@ case "$COMPONENT" in
     install_component flux2 fluxcd-community/flux2 "${FLUX2_VERSION}" flux-system flux-values.yaml
     "$ROOT_DIR/scripts/apply-flux-bootstrap.sh" "$ENV_NAME"
     ;;
+  ops-tools)
+    "$ROOT_DIR/scripts/apply-ops-tools-manifests.sh" "$ENV_NAME"
+    ;;
   *)
     echo "Unsupported component: $COMPONENT"
-    echo "Supported: cert-manager, external-dns, envoy-gateway, netbird, postgres, valkey, nats, victoria-metrics, loki, alloy, flux"
+    echo "Supported: cert-manager, external-dns, envoy-gateway, netbird, postgres, valkey, nats, victoria-metrics, loki, alloy, flux, ops-tools"
     exit 1
     ;;
 esac

@@ -85,3 +85,4 @@ make prod-preflight
 9. `loki`
 10. `alloy`
 11. `flux`
+12. `ops-tools`

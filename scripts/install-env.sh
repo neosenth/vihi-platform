@@ -18,7 +18,7 @@ if [ "$ENV_NAME" = "prod" ]; then
   "$ROOT_DIR/scripts/parity-preflight.sh"
 fi
 
-for component in cert-manager external-dns envoy-gateway netbird postgres valkey nats victoria-metrics loki alloy flux; do
+for component in cert-manager external-dns envoy-gateway netbird postgres valkey nats victoria-metrics loki alloy flux ops-tools; do
   "$ROOT_DIR/scripts/upgrade-component.sh" "$ENV_NAME" "$component"
 done
 

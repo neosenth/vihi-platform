@@ -36,3 +36,7 @@ Helm-only component mapping used by `scripts/upgrade-component.sh`.
 - flux
   - chart: `fluxcd-community/flux2`
   - namespace: `flux-system`
+- ops-tools
+  - manifests: `environments/<env>/ops-tools`
+  - namespace: `data` (pgAdmin), `cache` (Redis Commander), `messaging` (NUI)
+  - internal-only admin UIs (ClusterIP, no ingress); access via `kubectl port-forward` or NetBird
