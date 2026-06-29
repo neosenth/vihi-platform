@@ -9,6 +9,7 @@ spec:
       sectionName: http
   hostnames:
     - dev.vihi.neosenth.com
+    - dev.vihi.now
     - api.dev.vihi.neosenth.com
   rules:
     - filters:
