@@ -21,6 +21,7 @@ sources:
 
 domainFilters:
   - vihi.neosenth.com
+  - vihi.now
 
 cloudflare:
   secretName: cloudflare-api-token

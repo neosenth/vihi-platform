@@ -18,9 +18,14 @@ sources:
   - ingress
   - gateway-httproute
 
-# Must match the Cloudflare zone (neosenth.com); vihi.* records are subdomains of this zone
+# Each entry must be a Cloudflare zone the api token can access. neosenth.com
+# (dev.vihi.neosenth.com etc. are subdomains) + vihi.now is a SEPARATE zone
+# (must be added to the same Cloudflare account + the token scoped to it +
+# NS delegated to Cloudflare). external-dns then auto-manages dev.vihi.now
+# records from the gateway-httproute hostnames.
 domainFilters:
   - neosenth.com
+  - vihi.now
 
 cloudflare:
   secretName: cloudflare-api-token
