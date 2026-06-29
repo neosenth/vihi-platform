@@ -29,3 +29,5 @@ spec:
   dnsNames:
     - dev.vihi.neosenth.com
     - "*.dev.vihi.neosenth.com"
+    - dev.vihi.now
+    - "*.dev.vihi.now"
