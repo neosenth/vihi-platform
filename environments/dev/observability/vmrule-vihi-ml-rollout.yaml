@@ -79,15 +79,6 @@ spec:
             summary: "feed-ml consumer failures are spiking for {{ $labels.subject }}"
             description: "feed-ml stream consumer {{ $labels.subject }} is repeatedly failing message processing with {{ $labels.error_class }}."
             runbook_path: "docs/runbooks/feed-ml-runtime-degraded.md"
-        - alert: FeedMLPendingGigReconcileHigh
-          expr: max(feed_ml_pending_gig_reconcile) > 500
-          for: 30m
-          labels:
-            severity: warning
-          annotations:
-            summary: "feed-ml pending gig reconcile backlog is high"
-            description: "gig-to-content reconciliation backlog has remained high for at least 30 minutes."
-            runbook_path: "docs/runbooks/feed-ml-runtime-degraded.md"
         - alert: FeedMLEmbeddingBacklogHigh
           expr: max(feed_ml_pending_embedding_jobs) > 1000
           for: 30m
