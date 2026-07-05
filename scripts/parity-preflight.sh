@@ -56,22 +56,11 @@ if ! diff -u "$DEV_FILES" "$PROD_FILES"; then
   fail "dev/prod file sets differ beyond allowed gitea/secrets exception"
 fi
 
-echo "Checking prod Grafana host consistency..."
-PROD_GRAFANA_HOSTS="$(
-  grep -Rho 'grafana[-.a-z0-9]*\.vihi\.neosenth\.com' \
-    "$PROD_DIR/gateway" "$PROD_DIR/observability" "$PROD_DIR/external-dns-values.yaml" \
-    | sort -u
-)"
-if [ "$PROD_GRAFANA_HOSTS" != "grafana.vihi.neosenth.com" ]; then
-  echo "$PROD_GRAFANA_HOSTS" >&2
-  fail "prod Grafana hostnames must resolve to exactly grafana.vihi.neosenth.com"
-fi
-
 echo "Checking prod external-dns ownership..."
 grep -q '^txtOwnerId: vihi-prod$' "$PROD_DIR/external-dns-values.yaml" \
   || fail "prod external-dns txtOwnerId must be vihi-prod"
-grep -q '^[[:space:]]*- vihi.neosenth.com$' "$PROD_DIR/external-dns-values.yaml" \
-  || fail "prod external-dns domainFilters must include vihi.neosenth.com"
+grep -q '^[[:space:]]*- vihi.now$' "$PROD_DIR/external-dns-values.yaml" \
+  || fail "prod external-dns domainFilters must include vihi.now"
 
 echo "Checking prod HA posture hints..."
 grep -q '^[[:space:]]*instances: 2$' "$PROD_DIR/cnpg/cluster.yaml" \

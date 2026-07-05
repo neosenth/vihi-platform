@@ -27,7 +27,5 @@ spec:
     name: letsencrypt-dns
     kind: Issuer
   dnsNames:
-    - vihi.neosenth.com
-    - "*.vihi.neosenth.com"
     - vihi.now
     - "*.vihi.now"

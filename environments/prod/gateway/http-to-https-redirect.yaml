@@ -8,9 +8,7 @@ spec:
     - name: main-gateway
       sectionName: http
   hostnames:
-    - vihi.neosenth.com
     - vihi.now
-    - api.vihi.neosenth.com
     - api.vihi.now
   rules:
     - filters:

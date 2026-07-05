@@ -20,7 +20,6 @@ sources:
   - gateway-httproute
 
 domainFilters:
-  - vihi.neosenth.com
   - vihi.now
 
 cloudflare:
