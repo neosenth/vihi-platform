@@ -6,7 +6,7 @@ metadata:
 spec:
   interval: 1m
   timeout: 60s
-  url: ssh://git@git.xsenth.com:22/neosenth/vihi-gitops.git
+  url: ssh://git@github.com/neosenth/vihi-gitops.git
   ref:
     branch: main
   secretRef:
