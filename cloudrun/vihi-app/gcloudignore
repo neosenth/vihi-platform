@@ -1,0 +1,72 @@
+# Controls what `gcloud builds submit` uploads from the workspace root.
+# Mirrors B-vihi-platform-ops/cloudrun/vihi-app/Dockerfile.dockerignore — the
+# Docker build context and the Cloud Build upload must agree, or the build
+# fails remotely on a file that exists locally.
+#
+# The raw workspace is ~13 GB (5.2 GB of it is vihi-flutter-app/build). This
+# trims it to the sources the packed image actually compiles.
+
+# Credentials — never upload, regardless of anything else below.
+**/.netrc
+**/.netrc.*
+**/.env
+**/.env.*
+B-vihi-platform-ops/cloudrun/vihi-app/env/runtime.env
+**/*.enc.yaml
+**/kubeconfig.yaml
+**/terraform.tfvars
+**/terraform.tfstate*
+**/*.pem
+**/*.key
+**/tfplan
+
+# VCS + editor noise
+**/.git
+**/.github
+**/.gitea
+**/.idea
+**/.vscode
+**/.DS_Store
+
+# Repos this image does not build.
+#
+# NOTE the leading slashes. .gcloudignore uses gitignore semantics, where a
+# bare `scripts/` matches a directory of that name at ANY depth — which
+# silently removed vihi-ai-service/scripts and vihi-feed-ml/scripts (both
+# needed: the Python services run migrations via `python -m scripts.migrate`)
+# and failed the build. .dockerignore anchors to the context root instead, so
+# the identical pattern list behaves differently in the two files.
+/vihi-flutter-app/
+/vihi-proto-registry/
+/vihi-payment-service/
+/A-vihi-infra/
+/C-vihi-gitops/
+/docs/
+/pivot_audit/
+/pivot_audit.zip
+/scripts/
+/*.md
+
+# platform-ops: only cloudrun/vihi-app is needed
+B-vihi-platform-ops/environments/
+B-vihi-platform-ops/docs/
+B-vihi-platform-ops/scripts/
+
+# Build artefacts / caches
+**/node_modules
+**/.next
+**/dist
+**/build
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/bin
+**/tmp
+**/coverage
+**/*.log
+
+# Committed stray binaries in some service repos
+vihi-*/server
+vihi-*/vihi-*-service

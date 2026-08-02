@@ -1,0 +1,10 @@
+# Materialised runtime state — NEVER commit. These are produced locally by
+# resolving SECRET: placeholders out of Secret Manager (see README) and contain
+# live credentials: DB password, JWT signing secrets, R2 keys, the FCM
+# service-account private key.
+env/*.env
+env/fcm-credentials.json
+env/*.json
+!env/*.tmpl
+.netrc.build
+out/

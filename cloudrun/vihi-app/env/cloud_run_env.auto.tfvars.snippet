@@ -1,0 +1,111 @@
+cloud_run_env = {
+  PORT                                   = "8080"
+  LOG_LEVEL                              = "info"
+  TZ                                     = "Asia/Kolkata"
+  TICK_HOLD_SECONDS                      = "20"
+  DISABLED_PROCS                         = ""
+  NATS_BOOTSTRAP_REQUIRED                = "false"
+  DB_USER                                = "neondb_owner"
+  DB_MAX_OPEN_CONNS                      = "3"
+  DB_MAX_IDLE_CONNS                      = "2"
+  DB_CONN_MAX_LIFETIME                   = "5m"
+  FEED_ML_DB_POOL_SIZE                   = "3"
+  FEED_ML_DB_MAX_OVERFLOW                = "2"
+  MIGRATE_CREATE_DATABASES               = "false"
+  MIGRATE_BOOTSTRAP_DB                   = "postgres"
+  MIGRATE_FAIL_FAST                      = "true"
+  REDIS_PASSWORD                         = ""
+  S3_ENDPOINT                            = "https://43f2d1f6bbfbdf54254bee964c1e22ee.r2.cloudflarestorage.com"
+  S3_REGION                              = "auto"
+  S3_USE_PATH_STYLE                      = "true"
+  S3_MEDIA_BUCKET                        = "vihi-media-prod"
+  S3_VIDEO_INPUT_BUCKET                  = "vihi-video-input-prod"
+  S3_VERIFICATION_BUCKET                 = "vihi-verification-artifacts-prod"
+  MEDIA_CDN_DOMAIN                       = "media.vihi.now"
+  SERVICE_JWT_ISSUER                     = "vihi-video-orchestrator"
+  SERVICE_JWT_AUDIENCE                   = "vihi-gateway"
+  CORS_ALLOWED_ORIGINS                   = "*"
+  RATE_LIMIT_PER_MIN                     = "6000"
+  RATE_LIMIT_PER_HOUR                    = "360000"
+  GEOIP_ENABLED                          = "true"
+  GEOIP_STRICT_STARTUP                   = "false"
+  GEOIP_DB_PATH                          = "/var/lib/geoip/dbip-city-lite.mmdb"
+  SHARE_BASE_URL                         = "https://vihi.now"
+  OPEN_APP_DEEPLINK_TEMPLATE             = "vihi://vihi.now/v/%s"
+  ANDROID_PLAY_STORE_URL                 = "https://play.google.com/store/apps/details?id=com.neosenth.vihi"
+  DIGIO_ENVIRONMENT                      = "production"
+  DIGIO_BASE_URL                         = "https://api.digio.in"
+  DIGIO_FRONTEND_BASE_URL                = "https://app.digio.in"
+  DIGIO_WEBHOOK_IP_ALLOWLIST             = "13.126.198.236,52.66.66.81"
+  GEMINI_MODEL                           = "gemini-2.5-flash"
+  AWS_REKOGNITION_REGION                 = "ap-south-1"
+  WORKER_CONCURRENCY                     = "2"
+  GOOGLE_CLOUD_LOCATION                  = "global"
+  GOOGLE_SPEECH_LOCATION                 = "asia-southeast1"
+  GOOGLE_SPEECH_ENDPOINT                 = "asia-southeast1-speech.googleapis.com:443"
+  FCM_ENABLED                            = "true"
+  FCM_CREDENTIALS                        = "/etc/notification-service/fcm-credentials.json"
+  NEW_POST_NOTIFICATIONS_ENABLED         = "true"
+  NEW_POST_NOTIFICATIONS_ENABLE_INTEREST_LANE = "true"
+  FEED_ML_ENABLED                        = "true"
+  FEED_ML_ENABLE_FYP_RERANK              = "true"
+  FEED_ML_ENABLE_FOLLOWING_RERANK        = "true"
+  FEED_ML_ENABLE_DISCOVER_RERANK         = "true"
+  FEED_ML_ENABLE_SEARCH_RERANK           = "true"
+  FEED_ML_ROLLOUT_PERCENT_FYP            = "100"
+  FEED_ML_ROLLOUT_PERCENT_FOLLOWING      = "100"
+  FEED_ML_ROLLOUT_PERCENT_DISCOVER       = "100"
+  FEED_ML_ROLLOUT_PERCENT_SEARCH         = "100"
+  FEED_ML_COHORT_SALT                    = "prod-phase8-cohort"
+  FEED_ML_TIMEOUT                        = "150ms"
+  SMTP_HOST                              = "smtp.neosenth.com"
+  SMTP_PORT                              = "2525"
+  SMTP_SECURE                            = "false"
+  SMTP_FROM                              = "noreply@neosenth.com"
+  SMTP_FROM_NAME                         = "ViHi"
+  SMTP_TLS_REJECT_UNAUTHORIZED           = "false"
+  CONTACT_EMAIL                          = "hello@vihi.now"
+  SITE_NOINDEX                           = "false"
+  WEB_RATE_LIMIT_MAX                     = "5"
+  WEB_RATE_LIMIT_WINDOW                  = "3600"
+}
+
+# Secret Manager secrets (all CREATED in vihi-prod on 2026-08-02 from the old
+# sops-encrypted k8s secrets in C-vihi-gitops; DB_PASSWORD came from Neon).
+# NOTE: SERVICE_JWT_SECRET / MEDIA_CDN_AUTH_SECRET keep their pre-existing
+# upper-case secret ids -- they hold the Phase 0.3 rotated values.
+cloud_run_secret_env = {
+  DB_PASSWORD                            = { secret = "vihi-db-password" }
+  S3_ACCESS_KEY_ID                       = { secret = "vihi-r2-access-key-id" }
+  S3_SECRET_ACCESS_KEY                   = { secret = "vihi-r2-secret-access-key" }
+  MEDIA_CDN_AUTH_SECRET                  = { secret = "MEDIA_CDN_AUTH_SECRET" }        # pre-existing (rotated Phase 0.3)
+  JWT_SECRET                             = { secret = "vihi-jwt-secret" }
+  SERVICE_JWT_SECRET                     = { secret = "SERVICE_JWT_SECRET" }           # pre-existing (rotated Phase 0.3)
+  GOOGLE_CLIENT_ID                       = { secret = "vihi-google-client-id" }
+  GOOGLE_CLIENT_SECRET                   = { secret = "vihi-google-client-secret" }
+  APP_REVIEWER_TEST_PHONE                = { secret = "vihi-app-reviewer-test-phone" }
+  APP_REVIEWER_TEST_OTP                  = { secret = "vihi-app-reviewer-test-otp" }
+  APPLE_APP_STORE_URL                    = { secret = "vihi-apple-app-store-url" }
+  APPLINKS_ANDROID_PACKAGE_NAME          = { secret = "vihi-applinks-android-package-name" }
+  APPLINKS_ANDROID_SHA256_FINGERPRINTS   = { secret = "vihi-applinks-android-sha256-fingerprints" }
+  APPLINKS_APPLE_TEAM_ID                 = { secret = "vihi-applinks-apple-team-id" }
+  APPLINKS_APPLE_BUNDLE_ID               = { secret = "vihi-applinks-apple-bundle-id" }
+  DIGIO_CLIENT_ID                        = { secret = "vihi-digio-client-id" }
+  DIGIO_CLIENT_SECRET                    = { secret = "vihi-digio-client-secret" }
+  DIGIO_WEBHOOK_SECRET                   = { secret = "vihi-digio-webhook-secret" }
+  VERIFICATION_HMAC_SECRET               = { secret = "vihi-verification-hmac-secret" }
+  GEMINI_API_KEY                         = { secret = "vihi-gemini-api-key" }
+  AWS_REKOGNITION_ACCESS_KEY_ID          = { secret = "vihi-aws-rekognition-access-key-id" }
+  AWS_REKOGNITION_SECRET_ACCESS_KEY      = { secret = "vihi-aws-rekognition-secret-access-key" }
+  SMTP_USERNAME                          = { secret = "vihi-smtp-username" }
+  SMTP_PASSWORD                          = { secret = "vihi-smtp-password" }
+  TWO_FACTOR_API_KEY                     = { secret = "vihi-2factor-api-key" }
+  SMS_RETRIEVER_APP_HASH                 = { secret = "vihi-sms-retriever-app-hash" }
+  SMS_RETRIEVER_ALLOWED_APP_HASHES       = { secret = "vihi-sms-retriever-allowed-app-hashes" }
+  ADMIN_SECRET_ENCRYPTION_KEY_BASE64     = { secret = "vihi-admin-secret-encryption-key" }
+}
+
+# The FCM key file is a secret VOLUME, not an env var -- wire it on deploy with
+#   --set-secrets=/etc/notification-service/fcm-credentials.json=vihi-fcm-credentials:latest
+# (secret id: vihi-fcm-credentials, sourced from notification-service-secrets
+#  .FCM_CREDENTIALS_JSON). It must also appear in cloud_run_managed_secret_ids.

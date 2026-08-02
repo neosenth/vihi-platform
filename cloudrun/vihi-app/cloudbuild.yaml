@@ -1,0 +1,64 @@
+# Remote build of the packed vihi-app image on native amd64.
+#
+# Why remote: the image compiles ~17 Go services + a Next.js app + two Python
+# venvs. Cross-building that for linux/amd64 on an arm64 laptop runs everything
+# under emulation and pins the machine for the better part of an hour. Cloud
+# Build does it natively, pushes straight to Artifact Registry, and costs a few
+# rupees per build. It is also the same path GitHub Actions will use later.
+#
+# Submit from the WORKSPACE ROOT (the build context is the whole workspace,
+# trimmed by .gcloudignore there):
+#
+#   gcloud builds submit --async \
+#     --config B-vihi-platform-ops/cloudrun/vihi-app/cloudbuild.yaml \
+#     --substitutions=_TAG=v0.0.1 .
+#
+# Auth: the private gen-SDK repos are fetched over HTTPS with a netrc built
+# from the GH_REPO_PAT Secret Manager secret. The netrc is written to /tmp
+# inside the build step (never /workspace, which is the docker context) and is
+# passed to BuildKit as --secret, so it never lands in an image layer.
+
+substitutions:
+  _TAG: dev
+  _REGISTRY: asia-southeast1-docker.pkg.dev/vihi-prod/vihi
+  _IMAGE: vihi-app
+
+availableSecrets:
+  secretManager:
+    - versionName: projects/vihi-prod/secrets/GH_REPO_PAT/versions/latest
+      env: GH_REPO_PAT
+
+options:
+  machineType: E2_HIGHCPU_32
+  diskSizeGb: 200
+  logging: CLOUD_LOGGING_ONLY
+
+timeout: 3600s
+
+steps:
+  - id: build-and-push
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    secretEnv: [GH_REPO_PAT]
+    env:
+      - DOCKER_BUILDKIT=1
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        umask 077
+        printf 'machine github.com login x-access-token password %s\n' "$$GH_REPO_PAT" > /tmp/netrc
+        docker build \
+          -f B-vihi-platform-ops/cloudrun/vihi-app/Dockerfile \
+          --secret id=netrc,src=/tmp/netrc \
+          --progress=plain \
+          -t "${_REGISTRY}/${_IMAGE}:${_TAG}" \
+          -t "${_REGISTRY}/${_IMAGE}:latest" \
+          .
+        rm -f /tmp/netrc
+        docker push "${_REGISTRY}/${_IMAGE}:${_TAG}"
+        docker push "${_REGISTRY}/${_IMAGE}:latest"
+
+images:
+  - ${_REGISTRY}/${_IMAGE}:${_TAG}
+  - ${_REGISTRY}/${_IMAGE}:latest

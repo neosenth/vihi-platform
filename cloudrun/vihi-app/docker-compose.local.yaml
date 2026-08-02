@@ -1,0 +1,49 @@
+# Local run of the packed vihi-app container.
+#
+# There is deliberately only ONE service here: nats, valkey and caddy all live
+# inside the image, exactly as they will on Cloud Run. Postgres is NOT started
+# locally — point DB_HOST at a Neon branch (plan Phase 1.8) or at a postgres you
+# run yourself, via env/runtime.env.
+#
+#   cp env/runtime.env.tmpl env/runtime.env   # then fill it in
+#   make build && make up
+#
+# Then:
+#   curl -i localhost:8080/livez
+#   curl -i localhost:8080/healthz                        # gateway /ready
+#   curl -i -H 'Host: vihi.now' localhost:8080/
+#   curl -i -H 'Host: admin.vihi.now' localhost:8080/healthz
+#   curl -sS -H 'Host: api.vihi.now' -H 'Content-Type: application/json' \
+#        -d '{}' localhost:8080/user.v1.UserService/GetAppConfig
+
+services:
+  vihi-app:
+    image: ${IMAGE:-vihi-app}:${TAG:-dev}
+    container_name: vihi-app
+    env_file:
+      - ./env/runtime.env
+    environment:
+      MODE: ${MODE:-serve}
+      PORT: "8080"
+    ports:
+      - "8080:8080"
+      # Uncomment to poke the in-container backends directly.
+      # - "4222:4222"   # nats
+      # - "8222:8222"   # nats monitoring
+      # - "6379:6379"   # valkey
+    # JetStream + valkey live on tmpfs; give /tmp real room.
+    tmpfs:
+      - /tmp:size=512m
+    # Mirrors `gcloud run deploy --cpu=2 --memory=2Gi`.
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2G
+    stop_grace_period: 15s
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/caddy", "version"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s

@@ -1,0 +1,126 @@
+# Build the packed vihi-app image and deploy it to Cloud Run.
+#
+# Replaces the old per-service GHCR build + Flux/gitops tag bump. There is now
+# ONE image containing every service, so a deploy is: build -> migrate -> deploy.
+#
+# Auth is Workload Identity Federation — no JSON key anywhere. The pool, provider
+# and deployer service account are created by
+# A-vihi-infra/infra/terraform/envs/prod (module.gcp_github_wif); the provider is
+# restricted to repositories owned by the `neosenth` org.
+#
+# The build itself runs on Cloud Build rather than on the runner: the image
+# compiles ~17 Go services plus a Next.js app and two Python venvs, which is far
+# more than a standard runner should chew through, and Cloud Build gives it 32
+# native amd64 cores. The runner only orchestrates.
+
+name: deploy-vihi-app
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Image tag to build and deploy (e.g. v0.0.3)"
+        required: true
+      skip_migrations:
+        description: "Skip the vihi-migrate job (only if you know the schema is unchanged)"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - "cloudrun/vihi-app/**"
+
+permissions:
+  contents: read
+  id-token: write # required for WIF
+
+env:
+  PROJECT_ID: vihi-prod
+  REGION: asia-southeast1
+  REGISTRY: asia-southeast1-docker.pkg.dev/vihi-prod/vihi
+  SERVICE: vihi-app
+  JOB: vihi-migrate
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      # The Docker build context is the whole workspace — every service repo is a
+      # sibling of platform-ops. Actions checks out one repo, so the sources have
+      # to be assembled. `repository: neosenth/pivot-vihi-*` — the un-prefixed
+      # repos on GitHub are stale duplicates.
+      - name: Check out platform-ops
+        uses: actions/checkout@v4
+        with:
+          path: workspace/B-vihi-platform-ops
+
+      - name: Check out service repos
+        env:
+          GH_TOKEN: ${{ secrets.GH_REPO_PAT }}
+        run: |
+          chmod +x workspace/B-vihi-platform-ops/scripts/ci/checkout-all.sh
+          workspace/B-vihi-platform-ops/scripts/ci/checkout-all.sh workspace
+
+      # .gcloudignore lives at the workspace root and is what keeps the 13 GB
+      # tree down to a ~37 MB upload. It is not in any single repo, so CI writes
+      # the copy that platform-ops carries.
+      - name: Stage build-context ignore file
+        run: cp workspace/B-vihi-platform-ops/cloudrun/vihi-app/gcloudignore workspace/.gcloudignore
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/647350555190/locations/global/workloadIdentityPools/github-actions/providers/github
+          service_account: github-actions-deployer@vihi-prod.iam.gserviceaccount.com
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Resolve image tag
+        id: tag
+        run: echo "value=${{ inputs.tag || format('sha-{0}', github.sha) }}" >> "$GITHUB_OUTPUT"
+
+      # Cloud Build reads .gcloudignore from the context root. Its semantics are
+      # gitignore-style (a bare `scripts/` matches at ANY depth), unlike
+      # .dockerignore which is root-anchored — root-only excludes need a leading
+      # slash or per-service scripts/ dirs vanish and the build fails.
+      - name: Build image on Cloud Build
+        working-directory: workspace
+        run: |
+          gcloud builds submit \
+            --config B-vihi-platform-ops/cloudrun/vihi-app/cloudbuild.yaml \
+            --substitutions=_TAG=${{ steps.tag.outputs.value }} \
+            --project "$PROJECT_ID" \
+            .
+
+      # Migrations run as a separate Cloud Run job so cold starts never pay for
+      # them. Must succeed before the new image serves traffic.
+      - name: Run database migrations
+        if: ${{ !inputs.skip_migrations }}
+        run: |
+          gcloud run jobs update "$JOB" \
+            --image "$REGISTRY/$SERVICE:${{ steps.tag.outputs.value }}" \
+            --region "$REGION" --project "$PROJECT_ID"
+          gcloud run jobs execute "$JOB" \
+            --region "$REGION" --project "$PROJECT_ID" --wait
+
+      - name: Deploy to Cloud Run
+        run: |
+          gcloud run deploy "$SERVICE" \
+            --image "$REGISTRY/$SERVICE:${{ steps.tag.outputs.value }}" \
+            --region "$REGION" --project "$PROJECT_ID"
+
+      # A deploy that returns 200 on /livez but cannot reach Neon is a bad deploy.
+      # ListServedAreas is a public read that goes gateway -> user-service -> Neon,
+      # so it fails loudly if any layer is broken.
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          URL=$(gcloud run services describe "$SERVICE" --region "$REGION" \
+                  --project "$PROJECT_ID" --format='value(status.url)')
+          curl -fsS --max-time 60 "$URL/livez" >/dev/null
+          curl -fsS --max-time 60 -X POST -H 'Content-Type: application/json' -d '{}' \
+            "$URL/user.v1.UserService/ListServedAreas" | grep -q '"areas"'
+          echo "smoke ok: $URL"

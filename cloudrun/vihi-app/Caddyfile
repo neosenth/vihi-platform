@@ -1,0 +1,125 @@
+# vihi-app edge router (Cloud Run)
+#
+# TLS is terminated by Cloud Run / Cloudflare; caddy only ever speaks cleartext
+# on $PORT (8080 by default). Host dispatch mirrors the retired Gateway API
+# HTTPRoutes in C-vihi-gitops/apps/services-routing/:
+#
+#   api.vihi.now    -> gateway            :8000   (gateway-httproute.yaml)
+#   vihi.now        -> link-service       :8010   (share-link-httproute.yaml)
+#                      vihi-web (Next)    :8090   (vihi-web-route.yaml)
+#   admin.vihi.now  -> admin-web static + admin-service :8019
+#                      (new; replaces the NetBird-only admin.*.k8s ingress,
+#                       to sit behind Cloudflare Access — plan Phase 4.2)
+#   anything else   -> gateway (so the raw *.run.app URL works for smoke tests)
+{
+	admin off
+	auto_https off
+	persist_config off
+	log {
+		output stdout
+		format console
+		level {$CADDY_LOG_LEVEL:INFO}
+	}
+	servers {
+		# Cloud Run may deliver h2c when the service is deployed with --use-http2.
+		protocols h1 h2c
+	}
+}
+
+# Gateway upstream: h2c so gRPC/Connect streaming and trailers survive the hop.
+(gateway_upstream) {
+	reverse_proxy h2c://127.0.0.1:8000 {
+		flush_interval -1
+		header_up X-Forwarded-Proto {header.X-Forwarded-Proto}
+	}
+}
+
+:{$PORT:8080} {
+	# ---- health / probes -------------------------------------------------
+	# Cloud Run startup probe target: only 200 once the gateway is ready
+	# (i.e. it has resolved its SERVICE_URL_* backends).
+	handle /healthz {
+		rewrite * /ready
+		reverse_proxy 127.0.0.1:8000
+	}
+	handle /livez {
+		respond "ok" 200
+	}
+
+	# ---- Cloud Scheduler tick -------------------------------------------
+	# Held open ~20s by the supervisor so request-billed CPU is available for
+	# NATS consumers / outbox drain / hold expiry. See plan Phase 3.3.
+	handle /internal/tick {
+		reverse_proxy 127.0.0.1:8099 {
+			flush_interval -1
+		}
+	}
+
+	# ---- api.vihi.now ----------------------------------------------------
+	@api host api.vihi.now
+	handle @api {
+		import gateway_upstream
+	}
+
+	# ---- admin.vihi.now --------------------------------------------------
+	@admin host admin.vihi.now
+	handle @admin {
+		root * /srv/admin-web
+
+		# Same-origin admin RPCs (was nginx `location /admin.v1.`)
+		handle /admin.v1.* {
+			reverse_proxy 127.0.0.1:8019
+		}
+		# Token-injecting media proxy (was `location /cdn/`)
+		handle /cdn/* {
+			reverse_proxy 127.0.0.1:8019 {
+				flush_interval -1
+			}
+		}
+		# Curated catalog/banner uploads (was `location /catalog-media/`)
+		handle /catalog-media/* {
+			reverse_proxy 127.0.0.1:8019 {
+				request_buffers 0
+			}
+		}
+		# NB: /healthz is handled globally above (gateway /ready) for every
+		# host, so admin-web's own /healthz from nginx.conf is not repeated.
+
+		handle {
+			encode zstd gzip
+			header {
+				X-Frame-Options "DENY"
+				X-Content-Type-Options "nosniff"
+				Referrer-Policy "strict-origin-when-cross-origin"
+				Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+				Strict-Transport-Security "max-age=31536000; includeSubDomains"
+				Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; media-src 'self' https: blob:; connect-src 'self' https:; worker-src 'self' blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+			}
+			header /assets/* Cache-Control "public, max-age=31536000, immutable"
+			header /index.html Cache-Control "no-store"
+			try_files {path} /index.html
+			file_server
+		}
+	}
+
+	# ---- vihi.now (apex) -------------------------------------------------
+	@apex host vihi.now www.vihi.now
+	handle @apex {
+		# link-service owns short links, previews, app-links and its own static
+		# assets (share-link-httproute.yaml rules, verbatim).
+		@share path /api/short-links /api/short-links/* /s/* /v/* /u/* /.well-known/* /stores/* /public/*
+		handle @share {
+			reverse_proxy 127.0.0.1:8010
+		}
+		# Everything else (marketing site, blog, legal, /api/contact,
+		# /api/waitlist) is the Next.js app.
+		handle {
+			reverse_proxy 127.0.0.1:8090
+		}
+	}
+
+	# ---- default: raw *.run.app and any unmatched host -------------------
+	handle {
+		import gateway_upstream
+	}
+}
