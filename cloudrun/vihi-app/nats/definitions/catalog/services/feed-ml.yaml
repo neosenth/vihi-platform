@@ -1,0 +1,37 @@
+serviceName: feed-ml
+namespace: vihi
+language: python
+port: 50051
+upstreams:
+- env: CONTENT_SERVICE_URL
+  url: http://content-service:8016
+  targetService: content-service
+- env: USER_SERVICE_URL
+  url: http://user-service:8001
+  targetService: user-service
+nats:
+  produces: []
+  consumes:
+  - env: NATS_SUBJECT_INTERACTION_EVENTS
+    subject: vihi.interaction.engagement.events.v1
+    stream: INTERACTION_EVENTS
+    durableName: feed-ml-interaction
+  - env: NATS_SUBJECT_CONTENT_EVENTS
+    subject: vihi.content.events.v1
+    stream: CONTENT_EVENTS
+    durableName: feed-ml-content
+  - env: NATS_SUBJECT_USER_EVENTS
+    subject: vihi.user.events.v1
+    stream: USER_CHAT_EVENTS
+    durableName: feed-ml-user
+database:
+  extensions:
+  - vector
+  requiresMigrations: true
+redis:
+  required: false
+probes:
+  requireLiveness: false
+  livenessPath: /health
+  requireReadiness: false
+  readinessPath: /ready

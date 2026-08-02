@@ -1,0 +1,42 @@
+serviceName: verification-service
+namespace: vihi
+language: go
+port: 8022
+upstreams:
+- env: AI_SERVICE_URL
+  url: http://ai-service:8013
+  targetService: ai-service
+  timeoutEnv: AI_SERVICE_TIMEOUT
+  timeout: 10s
+- env: USER_SERVICE_URL
+  url: http://user-service:8001
+  targetService: user-service
+  timeoutEnv: USER_SERVICE_TIMEOUT
+  timeout: 5s
+nats:
+  produces:
+  - env: NATS_SUBJECT_VERIFICATION_EVENTS
+    subject: vihi.verification.events.v1
+    stream: VERIFICATION_EVENTS
+  consumes:
+  - env: NATS_SUBJECT_AI_EVENTS
+    subject: vihi.ai.analysis.events.v1
+    stream: AI_ANALYSIS
+    durableName: verification-service-vihi-ai-analysis-events-v1
+  - env: NATS_SUBJECT_USER_EVENTS
+    subject: vihi.user.events.v1
+    stream: USER_CHAT_EVENTS
+    durableName: vihi-verification-service-account-deletion
+    deliverPolicy: new
+    maxDeliver: 1000
+database:
+  extensions:
+  - pgcrypto
+  requiresMigrations: true
+redis:
+  required: false
+probes:
+  requireLiveness: true
+  livenessPath: /health
+  requireReadiness: true
+  readinessPath: /ready

@@ -1,0 +1,54 @@
+serviceName: gateway
+namespace: vihi
+language: go
+port: 8000
+upstreams:
+- env: SERVICE_URL_USER
+  url: http://user-service:8001
+  targetService: user-service
+- env: SERVICE_URL_VIDEO
+  url: http://video-service:8002
+  targetService: video-service
+- env: SERVICE_URL_INTERACTION
+  url: http://interaction-service:8003
+  targetService: interaction-service
+- env: SERVICE_URL_CHAT
+  url: http://chat-service:8004
+  targetService: chat-service
+- env: SERVICE_URL_SEARCH
+  url: http://search-service:8005
+  targetService: search-service
+- env: SERVICE_URL_FEED
+  url: http://feed-service:8007
+  targetService: feed-service
+- env: SERVICE_URL_CONTENT
+  url: http://content-service:8016
+  targetService: content-service
+- env: SERVICE_URL_NOTIFICATION
+  url: http://notification-service:8008
+  targetService: notification-service
+- env: SERVICE_URL_BOOKING
+  url: http://booking-service:8011
+  targetService: booking-service
+- env: SERVICE_URL_AI
+  url: http://ai-service:8013
+  targetService: ai-service
+- env: SERVICE_URL_VERIFICATION
+  url: http://verification-service:8022
+  targetService: verification-service
+- env: SERVICE_URL_PAYMENT
+  url: http://payment-service:8025
+  targetService: payment-service
+nats:
+  produces: []
+  consumes: []
+database:
+  extensions: []
+  requiresMigrations: false
+redis:
+  required: true
+probes:
+  requireLiveness: true
+  livenessPath: /health
+  requireReadiness: true
+  readinessPath: /ready

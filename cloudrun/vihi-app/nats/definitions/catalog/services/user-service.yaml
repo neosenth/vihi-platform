@@ -1,0 +1,36 @@
+serviceName: user-service
+namespace: vihi
+language: go
+port: 8001
+upstreams:
+nats:
+  produces:
+  - env: NATS_SUBJECT_EMAIL
+    stream: NOTIFICATION_COMMANDS
+    subject: vihi.notification.email.commands.v1
+  - env: NATS_SUBJECT_SMS
+    stream: NOTIFICATION_COMMANDS
+    subject: vihi.notification.sms.commands.v1
+  - env: NATS_SUBJECT_USER_EVENTS
+    stream: USER_CHAT_EVENTS
+    subject: vihi.user.events.v1
+  consumes:
+  - env: NATS_SUBJECT_USER_EVENTS
+    subject: vihi.user.events.v1
+    stream: USER_CHAT_EVENTS
+    durableName: vihi-user-service-account-deletion
+    deliverPolicy: new
+    maxDeliver: 1000
+database:
+  extensions:
+  - pg_trgm
+  - pgcrypto
+  - uuid-ossp
+  requiresMigrations: true
+redis:
+  required: true
+probes:
+  requireLiveness: true
+  livenessPath: /health
+  requireReadiness: true
+  readinessPath: /ready

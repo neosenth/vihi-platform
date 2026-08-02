@@ -1,0 +1,24 @@
+serviceName: ai-service
+namespace: vihi
+language: python
+port: 8013
+upstreams: []
+nats:
+  produces:
+  - env: NATS_SUBJECT_AI_EVENTS
+    stream: AI_ANALYSIS
+    subject: vihi.ai.analysis.events.v1
+  - env: NATS_SUBJECT_AI_DLQ
+    stream: AI_ANALYSIS
+    subject: vihi.ai.analysis.dlq.v1
+  consumes: []
+database:
+  extensions: []
+  requiresMigrations: true
+redis:
+  required: true
+probes:
+  requireLiveness: true
+  livenessPath: /health
+  requireReadiness: true
+  readinessPath: /ready

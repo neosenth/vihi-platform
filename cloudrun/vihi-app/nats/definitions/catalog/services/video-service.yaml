@@ -1,0 +1,44 @@
+serviceName: video-service
+namespace: vihi
+language: go
+port: 8002
+upstreams:
+- env: USER_SERVICE_URL
+  url: http://user-service:8001
+  targetService: user-service
+  timeoutEnv: USER_SERVICE_TIMEOUT
+  timeout: 5s
+- env: CONTENT_SERVICE_URL
+  url: http://content-service:8016
+  targetService: content-service
+  timeoutEnv: CONTENT_SERVICE_TIMEOUT
+  timeout: 5s
+nats:
+  produces:
+  - env: NATS_SUBJECT_PROCESSING
+    stream: VIDEO_EVENTS
+    subject: vihi.video.lifecycle.events.v1
+  - env: NATS_SUBJECT_STATUS
+    stream: VIDEO_EVENTS
+    subject: vihi.video.processing.events.v1
+  - env: NATS_SUBJECT_SUBTITLE_REQUESTS
+    stream: LOCALIZATION_WORK
+    subject: vihi.localization.subtitles.requested.v1
+  consumes:
+  - env: NATS_SUBJECT_USER_EVENTS
+    subject: vihi.user.events.v1
+    stream: USER_CHAT_EVENTS
+    durableName: vihi-video-service-account-deletion
+    deliverPolicy: new
+    maxDeliver: 1000
+database:
+  extensions:
+  - pgcrypto
+  requiresMigrations: true
+redis:
+  required: true
+probes:
+  requireLiveness: true
+  livenessPath: /health
+  requireReadiness: true
+  readinessPath: /ready

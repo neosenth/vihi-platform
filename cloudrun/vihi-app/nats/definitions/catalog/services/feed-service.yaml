@@ -1,0 +1,71 @@
+serviceName: feed-service
+namespace: vihi
+language: go
+port: 8007
+upstreams:
+- env: VIDEO_SERVICE_URL
+  url: http://video-service:8002
+  targetService: video-service
+  timeoutEnv: VIDEO_SERVICE_TIMEOUT
+  timeout: 10s
+- env: CONTENT_SERVICE_URL
+  url: http://content-service:8016
+  targetService: content-service
+  timeoutEnv: CONTENT_SERVICE_TIMEOUT
+  timeout: 10s
+- env: USER_SERVICE_URL
+  url: http://user-service:8001
+  targetService: user-service
+  timeoutEnv: USER_SERVICE_TIMEOUT
+  timeout: 10s
+- env: SEARCH_SERVICE_URL
+  url: http://search-service:8005
+  targetService: search-service
+  timeoutEnv: SEARCH_SERVICE_TIMEOUT
+  timeout: 10s
+- env: LOCALIZATION_SERVICE_URL
+  url: http://localization-service:8021
+  targetService: localization-service
+  timeoutEnv: LOCALIZATION_SERVICE_TIMEOUT
+  timeout: 3s
+- env: INTERACTION_SERVICE_URL
+  url: http://interaction-service:8003
+  targetService: interaction-service
+nats:
+  produces: []
+  consumes:
+  - env: NATS_SUBJECT_VIDEO_LIFECYCLE
+    subject: vihi.video.lifecycle.events.v1
+    stream: VIDEO_EVENTS
+    durableName: feed-service-group
+  - env: NATS_SUBJECT_EVENTS
+    subject: vihi.interaction.engagement.events.v1
+    stream: INTERACTION_EVENTS
+    durableName: feed-service-group
+  - env: NATS_SUBJECT_CONTENT_EVENTS
+    subject: vihi.content.events.v1
+    stream: CONTENT_EVENTS
+    durableName: feed-service-group
+  - env: NATS_SUBJECT_USER_EVENTS
+    subject: vihi.user.events.v1
+    stream: USER_CHAT_EVENTS
+    durableName: feed-service-group
+  - env: NATS_SUBJECT_USER_EVENTS
+    subject: vihi.user.events.v1
+    stream: USER_CHAT_EVENTS
+    durableName: vihi-feed-service-account-deletion-cleanup
+    deliverPolicy: new
+    maxDeliver: 1000
+database:
+  extensions:
+  - postgis
+  - uuid-ossp
+  - vector
+  requiresMigrations: true
+redis:
+  required: true
+probes:
+  requireLiveness: true
+  livenessPath: /health
+  requireReadiness: true
+  readinessPath: /ready

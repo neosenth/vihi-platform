@@ -1,0 +1,19 @@
+serviceName: vihi-web
+namespace: vihi
+language: node
+port: 8080
+upstreams: []
+nats:
+  produces: []
+  consumes: []
+database:
+  extensions:
+  - pgcrypto
+  requiresMigrations: false
+redis:
+  required: false
+probes:
+  requireLiveness: true
+  livenessPath: /healthz
+  requireReadiness: true
+  readinessPath: /healthz

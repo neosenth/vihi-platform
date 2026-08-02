@@ -1,0 +1,59 @@
+serviceName: notification-service
+namespace: vihi
+language: go
+port: 8008
+upstreams:
+- env: USER_SERVICE_URL
+  url: http://user-service:8001
+  targetService: user-service
+  timeoutEnv: USER_SERVICE_TIMEOUT
+  timeout: 5s
+- env: FEED_SERVICE_URL
+  url: http://feed-service:8007
+  targetService: feed-service
+  timeoutEnv: FEED_SERVICE_TIMEOUT
+  timeout: 5s
+nats:
+  produces: []
+  consumes:
+  - env: NATS_SUBJECT_INTERACTION_EVENTS
+    subject: vihi.interaction.engagement.events.v1
+    stream: INTERACTION_EVENTS
+    durableName: notification-service
+  - env: NATS_SUBJECT_VIDEO_EVENTS
+    subject: vihi.video.processing.events.v1
+    stream: VIDEO_EVENTS
+    durableName: notification-service
+  - env: NATS_SUBJECT_USER_EVENTS
+    subject: vihi.user.events.v1
+    stream: USER_CHAT_EVENTS
+    durableName: notification-service-user
+  - env: NATS_SUBJECT_USER_EVENTS
+    subject: vihi.user.events.v1
+    stream: USER_CHAT_EVENTS
+    durableName: vihi-notification-service-account-deletion
+    deliverPolicy: new
+    maxDeliver: 1000
+  - env: NATS_SUBJECT_CHAT_EVENTS
+    subject: vihi.chat.events.v1
+    stream: USER_CHAT_EVENTS
+    durableName: notification-service-chat
+  - env: NATS_SUBJECT_CONTENT_EVENTS
+    subject: vihi.content.events.v1
+    stream: CONTENT_EVENTS
+    durableName: notification-service-content
+  - env: NATS_SUBJECT_VERIFICATION_EVENTS
+    subject: vihi.verification.events.v1
+    stream: VERIFICATION_EVENTS
+    durableName: notification-service
+database:
+  extensions:
+  - pgcrypto
+  requiresMigrations: true
+redis:
+  required: true
+probes:
+  requireLiveness: true
+  livenessPath: /health
+  requireReadiness: true
+  readinessPath: /ready

@@ -1,0 +1,33 @@
+serviceName: chat-service
+namespace: vihi
+language: go
+port: 8004
+upstreams:
+- env: USER_SERVICE_URL
+  url: http://user-service:8001
+  targetService: user-service
+  timeoutEnv: USER_SERVICE_TIMEOUT
+  timeout: 5s
+nats:
+  produces:
+  - env: NATS_SUBJECT_CHAT_EVENTS
+    stream: USER_CHAT_EVENTS
+    subject: vihi.chat.events.v1
+  consumes:
+  - env: NATS_SUBJECT_USER_EVENTS
+    subject: vihi.user.events.v1
+    stream: USER_CHAT_EVENTS
+    durableName: vihi-chat-service-account-deletion
+    deliverPolicy: new
+    maxDeliver: 1000
+database:
+  extensions:
+  - pgcrypto
+  requiresMigrations: true
+redis:
+  required: true
+probes:
+  requireLiveness: true
+  livenessPath: /health
+  requireReadiness: true
+  readinessPath: /ready

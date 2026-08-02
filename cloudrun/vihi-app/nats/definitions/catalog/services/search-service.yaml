@@ -1,0 +1,44 @@
+serviceName: search-service
+namespace: vihi
+language: go
+port: 8005
+upstreams:
+- env: USER_SERVICE_URL
+  url: http://user-service:8001
+  targetService: user-service
+  timeoutEnv: USER_SERVICE_TIMEOUT
+  timeout: 5s
+- env: VIDEO_SERVICE_URL
+  url: http://video-service:8002
+  targetService: video-service
+  timeoutEnv: VIDEO_SERVICE_TIMEOUT
+  timeout: 5s
+- env: FEED_SERVICE_URL
+  url: http://feed-service:8007
+  targetService: feed-service
+  timeoutEnv: FEED_SERVICE_TIMEOUT
+  timeout: 10s
+- env: INTERACTION_SERVICE_URL
+  url: http://interaction-service:8003
+  targetService: interaction-service
+  timeoutEnv: INTERACTION_SERVICE_TIMEOUT
+  timeout: 5s
+nats:
+  produces: []
+  consumes:
+  - env: NATS_SUBJECT_USER_EVENTS
+    subject: vihi.user.events.v1
+    stream: USER_CHAT_EVENTS
+    durableName: vihi-search-service-account-deletion
+    deliverPolicy: new
+    maxDeliver: 1000
+database:
+  extensions: []
+  requiresMigrations: true
+redis:
+  required: true
+probes:
+  requireLiveness: true
+  livenessPath: /health
+  requireReadiness: true
+  readinessPath: /ready

@@ -1,0 +1,19 @@
+serviceName: localization-service
+namespace: vihi
+language: go
+port: 8021
+upstreams: []
+nats:
+  produces: []
+  consumes: []
+database:
+  extensions:
+  - pgcrypto
+  requiresMigrations: true
+redis:
+  required: false
+probes:
+  requireLiveness: true
+  livenessPath: /health
+  requireReadiness: true
+  readinessPath: /ready

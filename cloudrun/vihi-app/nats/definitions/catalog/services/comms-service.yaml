@@ -1,0 +1,32 @@
+serviceName: comms-service
+namespace: vihi
+language: node
+port: 0
+upstreams: []
+nats:
+  produces:
+  - env: NATS_SUBJECT_EMAIL_DLQ
+    stream: NOTIFICATION_COMMANDS
+    subject: vihi.notification.email.commands.dlq.v1
+  - env: NATS_SUBJECT_SMS_DLQ
+    stream: NOTIFICATION_COMMANDS
+    subject: vihi.notification.sms.commands.dlq.v1
+  consumes:
+  - env: NATS_SUBJECT_EMAIL
+    subject: vihi.notification.email.commands.v1
+    stream: NOTIFICATION_COMMANDS
+    durableName: comms-service-group
+  - env: NATS_SUBJECT_SMS
+    subject: vihi.notification.sms.commands.v1
+    stream: NOTIFICATION_COMMANDS
+    durableName: comms-service-group
+database:
+  extensions: []
+  requiresMigrations: false
+redis:
+  required: false
+probes:
+  requireLiveness: false
+  livenessPath: /health
+  requireReadiness: false
+  readinessPath: /ready

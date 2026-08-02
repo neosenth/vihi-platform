@@ -1,0 +1,43 @@
+serviceName: localization-worker
+namespace: vihi
+language: go
+port: 0
+command:
+- ./localization-worker
+upstreams:
+- env: VIDEO_SERVICE_URL
+  url: http://video-service:8002
+  targetService: video-service
+  timeoutEnv: VIDEO_SERVICE_TIMEOUT
+  timeout: 10s
+nats:
+  produces: []
+  consumes:
+  - env: NATS_TEXT_UPSERT_SUBJECT
+    subject: vihi.localization.text.upserted.v1
+    stream: LOCALIZATION_WORK
+    durableName: localization-worker-text-upsert
+  - env: NATS_TEXT_DELETE_SUBJECT
+    subject: vihi.localization.text.deleted.v1
+    stream: LOCALIZATION_WORK
+    durableName: localization-worker-text-delete
+  - env: NATS_SUBTITLE_REQUEST_SUBJECT
+    subject: vihi.localization.subtitles.requested.v1
+    stream: LOCALIZATION_WORK
+    durableName: localization-worker-subtitle-request
+  - env: NATS_SUBJECT_USER_EVENTS
+    subject: vihi.user.events.v1
+    stream: USER_CHAT_EVENTS
+    durableName: localization-worker-account-deletion
+    deliverPolicy: new
+    maxDeliver: 1000
+database:
+  extensions: []
+  requiresMigrations: false
+redis:
+  required: false
+probes:
+  requireLiveness: false
+  livenessPath: /health
+  requireReadiness: false
+  readinessPath: /ready

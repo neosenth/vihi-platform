@@ -1,0 +1,31 @@
+serviceName: payment-service
+namespace: vihi
+language: go
+port: 8025
+upstreams:
+- env: USER_SERVICE_BASE_URL
+  url: http://user-service:8001
+  targetService: user-service
+nats:
+  produces:
+  - env: NATS_SUBJECT_PAYMENT_EVENTS
+    subject: vihi.payment.events.v1
+    stream: PAYMENT_EVENTS
+  consumes:
+  - env: NATS_SUBJECT_USER_EVENTS
+    subject: vihi.user.events.v1
+    stream: USER_CHAT_EVENTS
+    durableName: vihi-payment-service-account-deletion
+    deliverPolicy: new
+    maxDeliver: 1000
+database:
+  extensions:
+  - pgcrypto
+  requiresMigrations: true
+redis:
+  required: false
+probes:
+  requireLiveness: true
+  livenessPath: /health
+  requireReadiness: true
+  readinessPath: /ready

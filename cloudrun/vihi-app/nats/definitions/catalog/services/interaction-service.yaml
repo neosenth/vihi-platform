@@ -1,0 +1,44 @@
+serviceName: interaction-service
+namespace: vihi
+language: go
+port: 8003
+upstreams:
+- env: USER_SERVICE_URL
+  url: http://user-service:8001
+  targetService: user-service
+  timeoutEnv: USER_SERVICE_TIMEOUT
+  timeout: 5s
+- env: CONTENT_SERVICE_URL
+  url: http://content-service:8016
+  targetService: content-service
+  timeoutEnv: CONTENT_SERVICE_TIMEOUT
+  timeout: 5s
+- env: VIDEO_SERVICE_URL
+  url: http://video-service:8002
+  targetService: video-service
+  timeoutEnv: VIDEO_SERVICE_TIMEOUT
+  timeout: 10s
+nats:
+  produces:
+  - env: NATS_SUBJECT_EVENTS
+    stream: INTERACTION_EVENTS
+    subject: vihi.interaction.engagement.events.v1
+  consumes:
+  - env: NATS_SUBJECT_USER_EVENTS
+    subject: vihi.user.events.v1
+    stream: USER_CHAT_EVENTS
+    durableName: vihi-interaction-service-account-deletion
+    deliverPolicy: new
+    maxDeliver: 1000
+database:
+  extensions:
+  - pgcrypto
+  - timescaledb
+  requiresMigrations: true
+redis:
+  required: true
+probes:
+  requireLiveness: true
+  livenessPath: /health
+  requireReadiness: true
+  readinessPath: /ready

@@ -1,0 +1,52 @@
+serviceName: link-service
+namespace: vihi
+language: go
+port: 8010
+upstreams:
+- env: FEED_SERVICE_URL
+  url: http://feed-service:8007
+  targetService: feed-service
+  timeoutEnv: FEED_SERVICE_TIMEOUT
+  timeout: 12s
+- env: USER_SERVICE_URL
+  url: http://user-service:8001
+  targetService: user-service
+  timeoutEnv: USER_SERVICE_TIMEOUT
+  timeout: 5s
+nats:
+  produces:
+  - env: NATS_SUBJECT_EVENTS
+    stream: SHARE_EVENTS
+    subject: vihi.share.events.v1
+  consumes:
+  - env: NATS_SUBJECT_CONTENT_EVENTS
+    subject: vihi.content.events.v1
+    stream: CONTENT_EVENTS
+    durableName: link-service-content-cache-invalidator
+  - env: NATS_SUBJECT_CONTENT_EVENTS
+    subject: vihi.content.events.v1
+    stream: CONTENT_EVENTS
+    durableName: vihi-link-service-content-tombstone-cleanup
+    deliverPolicy: new
+    maxDeliver: 1000
+  - env: NATS_SUBJECT_USER_EVENTS
+    subject: vihi.user.events.v1
+    stream: USER_CHAT_EVENTS
+    durableName: link-service-user-cache-invalidator
+  - env: NATS_SUBJECT_USER_EVENTS
+    subject: vihi.user.events.v1
+    stream: USER_CHAT_EVENTS
+    durableName: vihi-link-service-account-deletion
+    deliverPolicy: new
+    maxDeliver: 1000
+database:
+  extensions:
+  - pgcrypto
+  requiresMigrations: true
+redis:
+  required: true
+probes:
+  requireLiveness: true
+  livenessPath: /health
+  requireReadiness: true
+  readinessPath: /ready

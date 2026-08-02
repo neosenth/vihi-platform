@@ -1,0 +1,31 @@
+serviceName: ai-worker
+namespace: vihi
+language: python
+port: 0
+upstreams: []
+nats:
+  produces:
+  - env: NATS_SUBJECT_AI_DLQ
+    stream: AI_ANALYSIS
+    subject: vihi.ai.analysis.dlq.v1
+  consumes:
+  - env: NATS_SUBJECT_AI_EVENTS
+    subject: vihi.ai.analysis.events.v1
+    stream: AI_ANALYSIS
+    durableName: vihi-ai-worker
+  - env: NATS_SUBJECT_USER_EVENTS
+    subject: vihi.user.events.v1
+    stream: USER_CHAT_EVENTS
+    durableName: vihi-ai-worker-account-deletion
+    deliverPolicy: new
+    maxDeliver: 1000
+database:
+  extensions: []
+  requiresMigrations: false
+redis:
+  required: false
+probes:
+  requireLiveness: false
+  livenessPath: /health
+  requireReadiness: false
+  readinessPath: /ready

@@ -1,0 +1,34 @@
+serviceName: admin-service
+namespace: vihi
+language: go
+port: 8019
+upstreams:
+- env: USER_SERVICE_BASE_URL
+  url: http://user-service:8001
+  targetService: user-service
+- env: CONTENT_SERVICE_BASE_URL
+  url: http://content-service:8016
+  targetService: content-service
+- env: VERIFICATION_SERVICE_BASE_URL
+  url: http://verification-service:8022
+  targetService: verification-service
+- env: BOOKING_SERVICE_BASE_URL
+  url: http://booking-service:8011
+  targetService: booking-service
+- env: INTERACTION_SERVICE_BASE_URL
+  url: http://interaction-service:8003
+  targetService: interaction-service
+nats:
+  produces: []
+  consumes: []
+database:
+  extensions:
+  - pgcrypto
+  requiresMigrations: true
+redis:
+  required: false
+probes:
+  requireLiveness: true
+  livenessPath: /health
+  requireReadiness: true
+  readinessPath: /ready

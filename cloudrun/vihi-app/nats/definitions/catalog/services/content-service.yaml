@@ -1,0 +1,43 @@
+serviceName: content-service
+namespace: vihi
+language: go
+port: 8016
+upstreams:
+- env: USER_SERVICE_URL
+  url: http://user-service:8001
+  targetService: user-service
+  timeoutEnv: USER_SERVICE_TIMEOUT
+  timeout: 5s
+- env: LOCALIZATION_SERVICE_URL
+  url: http://localization-service:8021
+  targetService: localization-service
+  timeoutEnv: LOCALIZATION_SERVICE_TIMEOUT
+  timeout: 3s
+nats:
+  produces:
+  - env: NATS_SUBJECT_CONTENT_EVENTS
+    stream: CONTENT_EVENTS
+    subject: vihi.content.events.v1
+  - env: NATS_SUBJECT_LOCALIZATION_TEXT_UPSERT
+    stream: LOCALIZATION_WORK
+    subject: vihi.localization.text.upserted.v1
+  - env: NATS_SUBJECT_LOCALIZATION_TEXT_DELETE
+    stream: LOCALIZATION_WORK
+    subject: vihi.localization.text.deleted.v1
+  consumes:
+  - env: NATS_SUBJECT_USER_EVENTS
+    subject: vihi.user.events.v1
+    stream: USER_CHAT_EVENTS
+    durableName: vihi-content-service-account-deletion
+    deliverPolicy: new
+    maxDeliver: 1000
+database:
+  extensions: []
+  requiresMigrations: true
+redis:
+  required: false
+probes:
+  requireLiveness: true
+  livenessPath: /health
+  requireReadiness: true
+  readinessPath: /ready
