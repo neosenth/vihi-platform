@@ -61,7 +61,12 @@ var migrations = []Migration{
 	},
 	{
 		Name: "feed-ml", DBName: "vihi_feed_ml_db", Extensions: []string{"vector"},
-		Command: []string{"/opt/venv/feed-ml/bin/alembic", "upgrade", "head"},
+		// `python -m alembic`, not the bin/alembic console script. The
+		// assembled image builds its venvs with `venv --without-pip` and drops
+		// prebuilt site-packages in, which gives you an interpreter but no
+		// entry-point scripts. Module invocation works in both that image and
+		// the compiling one, so this is the portable form.
+		Command: []string{"/opt/venv/feed-ml/bin/python", "-m", "alembic", "upgrade", "head"},
 		Dir:     "/opt/feed-ml",
 	},
 	{Name: "vihi-web", DBName: "vihi_web_db", Extensions: []string{"pgcrypto"}, SQLFile: "/opt/vihi-web/init.sql"},
