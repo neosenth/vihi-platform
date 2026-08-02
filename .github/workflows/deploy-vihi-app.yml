@@ -56,19 +56,12 @@ jobs:
         with:
           path: workspace/B-vihi-platform-ops
 
-      - name: Check out service repos
-        env:
-          GH_TOKEN: ${{ secrets.GH_REPO_PAT }}
-        run: |
-          chmod +x workspace/B-vihi-platform-ops/scripts/ci/checkout-all.sh
-          workspace/B-vihi-platform-ops/scripts/ci/checkout-all.sh workspace
-
-      # .gcloudignore lives at the workspace root and is what keeps the 13 GB
-      # tree down to a ~37 MB upload. It is not in any single repo, so CI writes
-      # the copy that platform-ops carries.
-      - name: Stage build-context ignore file
-        run: cp workspace/B-vihi-platform-ops/cloudrun/vihi-app/gcloudignore workspace/.gcloudignore
-
+      # Google auth comes BEFORE the service-repo checkout on purpose: the token
+      # that can read the private repos is pulled from Secret Manager, not from
+      # a GitHub secret. One source of truth — the org-level GH_REPO_PAT was
+      # scoped to the old un-prefixed repos and 403s on every `pivot-*` clone,
+      # and keeping two copies of the same credential in sync is how that
+      # happens. This step itself is keyless (Workload Identity Federation).
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:
@@ -77,6 +70,18 @@ jobs:
 
       - name: Set up gcloud
         uses: google-github-actions/setup-gcloud@v2
+
+      - name: Check out service repos
+        run: |
+          chmod +x workspace/B-vihi-platform-ops/scripts/ci/checkout-all.sh
+          GH_TOKEN="$(gcloud secrets versions access latest --secret GH_REPO_PAT --project "$PROJECT_ID")" \
+            workspace/B-vihi-platform-ops/scripts/ci/checkout-all.sh workspace
+
+      # .gcloudignore lives at the workspace root and is what keeps the 13 GB
+      # tree down to a ~37 MB upload. It is not in any single repo, so CI writes
+      # the copy that platform-ops carries.
+      - name: Stage build-context ignore file
+        run: cp workspace/B-vihi-platform-ops/cloudrun/vihi-app/gcloudignore workspace/.gcloudignore
 
       - name: Resolve image tag
         id: tag
