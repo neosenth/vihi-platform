@@ -1,0 +1,216 @@
+# Packed vihi-app image — ASSEMBLED, not compiled.
+#
+# The sibling Dockerfile builds all ~22 components from source, which means every
+# deploy recompiles 17 Go services that did not change. This one copies the
+# already-built artefacts out of the per-service images on ghcr.io, so a deploy
+# is I/O rather than CPU.
+#
+# The contract lives in services.lock.json: one pinned tag per service. Tags are
+# passed in as build args (see cloudbuild.assembly.yaml, which reads the lock
+# file). Pinning rather than ':latest' is what makes a packed image reproducible
+# months later.
+#
+# Why this is safe across different base images:
+#   - Go services are built CGO_ENABLED=0, so the binaries are fully static and
+#     carry no libc dependency at all. Verified: an Alpine-built binary runs
+#     unmodified on this Debian base.
+#   - Python services are built FROM python:3.12-slim, the same base family and
+#     the same interpreter minor version as this image, so their compiled wheels
+#     are ABI-compatible.
+#   - The Node services were moved off Alpine onto bookworm-slim precisely for
+#     this: `sharp` ships prebuilt binaries keyed to both libc AND the Node ABI.
+# Changing any service's base image away from that set will break this file at
+# runtime, not at build time. That is the one rule to remember.
+#
+# A source context is still required, but only for static files that live in the
+# repos and are deliberately not in the service images (vihi-web/init.sql, the
+# web content directory, the Caddyfile, nats config). Nothing is compiled here.
+#
+#   docker build -f Dockerfile.assembly --build-arg TAG_GATEWAY=v0.0.74 ... .
+#
+# Build context is the WORKSPACE ROOT, same as the sibling Dockerfile.
+
+ARG GHCR=ghcr.io/neosenth
+ARG PY_IMAGE=python:3.12-slim-bookworm
+ARG NODE_IMAGE=node:22-bookworm-slim
+# These MUST match the compiling Dockerfile. Note valkey comes from a bookworm
+# image, not alpine: caddy, nats-server and the nats CLI are static Go binaries
+# so their alpine builds run anywhere, but valkey is C and dynamically linked --
+# an alpine valkey-server dies on this glibc base with "Dynamic loader not
+# found: /lib/ld-musl-x86_64.so.1".
+ARG CADDY_IMAGE=caddy:2-alpine
+ARG NATS_IMAGE=nats:2.11-alpine
+ARG NATSBOX_IMAGE=natsio/nats-box:0.18.0
+ARG VALKEY_IMAGE=valkey/valkey:8-bookworm
+ARG MIGRATE_IMAGE=migrate/migrate:v4.19.1
+
+# --- per-service image tags (overridden from services.lock.json) -------------
+ARG TAG_GATEWAY
+ARG TAG_USER
+ARG TAG_VIDEO
+ARG TAG_INTERACTION
+ARG TAG_CHAT
+ARG TAG_SEARCH
+ARG TAG_FEED
+ARG TAG_NOTIFICATION
+ARG TAG_LINK
+ARG TAG_BOOKING
+ARG TAG_CONTENT
+ARG TAG_VERIFICATION
+ARG TAG_ADMIN
+ARG TAG_LOCALIZATION
+ARG TAG_AI
+ARG TAG_FEEDML
+ARG TAG_WEB
+ARG TAG_COMMS
+ARG TAG_ADMINWEB
+
+# --- service images we copy out of ------------------------------------------
+# Note the binary names are NOT uniform: some services emit /app/vihi-<name>,
+# four emit a generic /app/server, and localization emits two binaries. The
+# packed image normalises them all to /app/<service>/server.
+FROM ${GHCR}/vihi-gateway:${TAG_GATEWAY}                      AS svc-gateway
+FROM ${GHCR}/vihi-user-service:${TAG_USER}                    AS svc-user
+FROM ${GHCR}/vihi-video-service:${TAG_VIDEO}                  AS svc-video
+FROM ${GHCR}/vihi-interaction-service:${TAG_INTERACTION}      AS svc-interaction
+FROM ${GHCR}/vihi-chat-service:${TAG_CHAT}                    AS svc-chat
+FROM ${GHCR}/vihi-search-service:${TAG_SEARCH}                AS svc-search
+FROM ${GHCR}/vihi-feed-service:${TAG_FEED}                    AS svc-feed
+FROM ${GHCR}/vihi-notification-service:${TAG_NOTIFICATION}    AS svc-notification
+FROM ${GHCR}/vihi-link-service:${TAG_LINK}                    AS svc-link
+FROM ${GHCR}/vihi-booking-service:${TAG_BOOKING}              AS svc-booking
+FROM ${GHCR}/vihi-content-service:${TAG_CONTENT}              AS svc-content
+FROM ${GHCR}/vihi-verification-service:${TAG_VERIFICATION}    AS svc-verification
+FROM ${GHCR}/vihi-admin-service:${TAG_ADMIN}                  AS svc-admin
+FROM ${GHCR}/vihi-localization-service:${TAG_LOCALIZATION}    AS svc-localization
+FROM ${GHCR}/vihi-ai-service:${TAG_AI}                        AS svc-ai
+FROM ${GHCR}/vihi-feed-ml:${TAG_FEEDML}                       AS svc-feedml
+FROM ${GHCR}/vihi-web:${TAG_WEB}                              AS svc-web
+FROM ${GHCR}/vihi-comms-service:${TAG_COMMS}                  AS svc-comms
+FROM ${GHCR}/vihi-admin-web:${TAG_ADMINWEB}                   AS svc-adminweb
+
+# --- third-party binaries (unchanged from the compiling Dockerfile) ---------
+FROM ${CADDY_IMAGE}   AS caddybin
+FROM ${NATS_IMAGE}    AS natsbin
+FROM ${NATSBOX_IMAGE} AS natsboxbin
+FROM ${VALKEY_IMAGE}  AS valkeybin
+FROM ${MIGRATE_IMAGE} AS migratebin
+FROM ${NODE_IMAGE}    AS nodebin
+
+# GeoIP City Lite is baked in rather than downloaded at boot (the old
+# initContainer is gone). ~130 MB, the largest non-Python layer.
+FROM ${PY_IMAGE} AS geoip
+ARG GEOIP_URL=https://raw.githubusercontent.com/P3TERX/GeoLite.mmdb/download/GeoLite2-City.mmdb
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /out && curl -fsSL "${GEOIP_URL}" -o /out/GeoLite2-City.mmdb
+
+########################################################################
+# final
+########################################################################
+FROM ${PY_IMAGE} AS final
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates tzdata postgresql-client \
+    && rm -rf /var/lib/apt/lists/*
+
+# --- infrastructure binaries ------------------------------------------------
+COPY --from=caddybin   /usr/bin/caddy               /usr/local/bin/caddy
+COPY --from=natsbin    /usr/local/bin/nats-server   /usr/local/bin/nats-server
+COPY --from=natsboxbin /usr/local/bin/nats          /usr/local/bin/nats
+COPY --from=valkeybin  /usr/local/bin/valkey-server /usr/local/bin/valkey-server
+COPY --from=migratebin /usr/local/bin/migrate       /usr/local/bin/migrate
+COPY --from=nodebin    /usr/local/bin/node          /usr/local/bin/node
+
+# --- supervisor (the only thing still compiled here; it lives in this repo) --
+FROM golang:1.25.6-bookworm AS build-supervisor
+WORKDIR /src
+COPY B-vihi-platform-ops/cloudrun/vihi-app/supervisor/ ./
+RUN CGO_ENABLED=0 go build -ldflags="-w -s" -o /out/supervisor .
+
+FROM final AS assembled
+
+COPY --from=build-supervisor /out/supervisor /usr/local/bin/supervisor
+
+# --- Go services ------------------------------------------------------------
+COPY --from=svc-gateway      /app/vihi-gateway              /app/gateway/server
+
+COPY --from=svc-user         /app/vihi-user-service         /app/user-service/server
+COPY --from=svc-user         /app/migrations                /app/user-service/migrations
+
+COPY --from=svc-video        /app/vihi-video-service        /app/video-service/server
+COPY --from=svc-video        /app/migrations                /app/video-service/migrations
+
+COPY --from=svc-interaction  /app/vihi-interaction-service  /app/interaction-service/server
+COPY --from=svc-interaction  /app/migrations                /app/interaction-service/migrations
+
+COPY --from=svc-chat         /app/vihi-chat-service         /app/chat-service/server
+COPY --from=svc-chat         /app/migrations                /app/chat-service/migrations
+
+COPY --from=svc-search       /app/vihi-search-service       /app/search-service/server
+
+COPY --from=svc-feed         /app/server                    /app/feed-service/server
+COPY --from=svc-feed         /app/migrations                /app/feed-service/migrations
+
+COPY --from=svc-notification /app/server                    /app/notification-service/server
+COPY --from=svc-notification /app/migrations                /app/notification-service/migrations
+
+COPY --from=svc-link         /app/server                    /app/link-service/server
+COPY --from=svc-link         /app/migrations                /app/link-service/migrations
+COPY --from=svc-link         /app/public                    /app/link-service/public
+
+COPY --from=svc-booking      /app/vihi-booking-service      /app/booking-service/server
+COPY --from=svc-booking      /app/migrations                /app/booking-service/migrations
+
+COPY --from=svc-content      /app/server                    /app/content-service/server
+COPY --from=svc-content      /app/migrations                /app/content-service/migrations
+
+COPY --from=svc-verification /app/vihi-verification-service /app/verification-service/server
+COPY --from=svc-verification /app/migrations                /app/verification-service/migrations
+
+COPY --from=svc-admin        /app/vihi-admin-service        /app/admin-service/server
+COPY --from=svc-admin        /app/migrations                /app/admin-service/migrations
+
+COPY --from=svc-localization /app/localization-server       /app/localization-service/localization-server
+COPY --from=svc-localization /app/localization-worker       /app/localization-service/localization-worker
+COPY --from=svc-localization /app/migrations                /app/localization-service/migrations
+
+# --- Python services --------------------------------------------------------
+# The service images install into the system site-packages of python:3.12-slim;
+# the supervisor expects a venv per service so the two dependency sets stay
+# isolated (they resolve different versions of shared libs). Create the venv
+# structure here, then drop the prebuilt site-packages into it -- same
+# interpreter minor version and same libc, so the compiled wheels are valid.
+RUN python -m venv --without-pip /opt/venv/ai \
+    && python -m venv --without-pip /opt/venv/feed-ml
+
+COPY --from=svc-ai     /usr/local/lib/python3.12/site-packages /opt/venv/ai/lib/python3.12/site-packages
+COPY --from=svc-ai     /app                                    /opt/ai-service
+
+COPY --from=svc-feedml /usr/local/lib/python3.12/site-packages /opt/venv/feed-ml/lib/python3.12/site-packages
+COPY --from=svc-feedml /app                                    /opt/feed-ml
+
+# --- Node services ----------------------------------------------------------
+# vihi-web's image root IS the Next.js standalone output (server.js +
+# node_modules + .next), so the whole /app tree moves across.
+COPY --from=svc-web      /app                    /opt/vihi-web
+COPY --from=svc-comms    /app/dist               /opt/comms-service/dist
+COPY --from=svc-comms    /app/node_modules       /opt/comms-service/node_modules
+COPY --from=svc-comms    /app/package.json       /opt/comms-service/package.json
+COPY --from=svc-adminweb /usr/share/nginx/html   /srv/admin-web
+
+# --- static files that live in the repos, not in any service image ----------
+COPY vihi-web/init.sql /opt/vihi-web/init.sql
+COPY vihi-web/content  /opt/vihi-web/content
+
+COPY B-vihi-platform-ops/cloudrun/vihi-app/Caddyfile        /etc/caddy/Caddyfile
+COPY B-vihi-platform-ops/cloudrun/vihi-app/docker/nats.conf /etc/nats/nats.conf
+COPY B-vihi-platform-ops/cloudrun/vihi-app/nats/            /app/nats/
+COPY --from=geoip /out/ /var/lib/geoip/
+
+ENV PORT=8080 \
+    GEOIP_DB_PATH=/var/lib/geoip/GeoLite2-City.mmdb \
+    PYTHONUNBUFFERED=1
+
+EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/supervisor"]

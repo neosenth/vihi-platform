@@ -1,0 +1,57 @@
+# BuildKit reads <dockerfile>.dockerignore when -f points here, so this file
+# controls the workspace-root build context for cloudrun/vihi-app/Dockerfile.
+
+# Never ship credentials that happen to sit in a repo working tree.
+**/.netrc
+**/.netrc.*
+**/.env
+**/.env.*
+B-vihi-platform-ops/cloudrun/vihi-app/env/runtime.env
+**/*.enc.yaml
+**/kubeconfig.yaml
+**/terraform.tfvars
+**/terraform.tfstate*
+
+# VCS + editor noise
+**/.git
+**/.github
+**/.gitea
+**/.idea
+**/.vscode
+**/.DS_Store
+
+# Everything in the workspace that this image does not build.
+vihi-flutter-app/
+vihi-proto-registry/
+vihi-payment-service/
+A-vihi-infra/
+C-vihi-gitops/
+docs/
+pivot_audit/
+pivot_audit.zip
+scripts/
+*.md
+
+# platform-ops: only the cloudrun/vihi-app dir is needed
+B-vihi-platform-ops/environments/
+B-vihi-platform-ops/docs/
+B-vihi-platform-ops/scripts/
+
+# Per-repo build artefacts / caches
+**/node_modules
+**/.next
+**/dist
+**/build
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/bin
+**/tmp
+**/coverage
+**/*.log
+
+# Committed stray binaries in some service repos
+vihi-*/server
+vihi-*/vihi-*-service

@@ -1,0 +1,40 @@
+{
+  "_comment": [
+    "Version contract for the packed vihi-app image.",
+    "",
+    "Each service publishes its own image to ghcr.io/neosenth/<name> from its own",
+    "repo on a v*.*.* tag. The packed image does not rebuild them -- it copies the",
+    "compiled artefacts out of these exact tags. This file is what makes a packed",
+    "image reproducible: given this lockfile you can rebuild a byte-identical",
+    "image months later, which a floating ':latest' can never give you.",
+    "",
+    "Update: bump the tag here after the service's own build goes green, then",
+    "build the packed image. CI does this automatically on repository_dispatch.",
+    "",
+    "ghcr.io is deliberately the home for per-service images (portable, no cloud",
+    "lock-in). Only the assembled image lands in Artifact Registry, because Cloud",
+    "Run requires it -- and it is a derived artefact, rebuildable from this file."
+  ],
+  "registry": "ghcr.io/neosenth",
+  "services": {
+    "gateway": "v0.0.74",
+    "user-service": "v0.0.106",
+    "video-service": "v0.0.75",
+    "interaction-service": "v0.0.43",
+    "chat-service": "v0.0.78",
+    "search-service": "v0.0.42",
+    "feed-service": "v0.0.76",
+    "notification-service": "v0.0.82",
+    "link-service": "v0.0.42",
+    "booking-service": "v0.0.86",
+    "content-service": "v0.0.33",
+    "verification-service": "v0.0.20",
+    "admin-service": "v0.0.28",
+    "localization-service": "v0.0.20",
+    "ai-service": "v0.0.41",
+    "feed-ml": "v0.0.18",
+    "web": "v0.0.4",
+    "comms-service": "v0.0.19",
+    "admin-web": "v0.0.33"
+  }
+}
