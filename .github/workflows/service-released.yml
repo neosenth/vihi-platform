@@ -1,0 +1,114 @@
+# A service published a new image → record it and redeploy.
+#
+# Each service repo, at the end of its own build-push workflow, fires a
+# repository_dispatch at this repo:
+#
+#   curl -X POST -H "Authorization: Bearer $GH_REPO_PAT" \
+#     -H "Accept: application/vnd.github+json" \
+#     https://api.github.com/repos/neosenth/vihi-platform-ops/dispatches \
+#     -d '{"event_type":"service-released",
+#          "client_payload":{"service":"user-service","tag":"v0.0.107"}}'
+#
+# This bumps that one entry in services.lock.json, commits it, and dispatches
+# the deploy. The lockfile commit is the audit trail: `git log services.lock.json`
+# tells you exactly which service versions were live at any point.
+#
+# Concurrency matters here. A change touching five repos fires five dispatches
+# within seconds; without the group below that is five builds and five deploys
+# racing each other to publish different lockfile states. cancel-in-progress
+# collapses them — the last one wins and carries every preceding bump, because
+# each run re-reads the lockfile from main before editing it.
+
+name: service-released
+
+on:
+  repository_dispatch:
+    types: [service-released]
+
+permissions:
+  contents: write # commits the lockfile bump
+  actions: write # dispatches the deploy workflow
+
+concurrency:
+  group: service-released
+  cancel-in-progress: true
+
+jobs:
+  bump-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Validate payload
+        env:
+          SERVICE: ${{ github.event.client_payload.service }}
+          TAG: ${{ github.event.client_payload.tag }}
+        run: |
+          set -euo pipefail
+          [ -n "$SERVICE" ] || { echo "::error::client_payload.service is required"; exit 1; }
+          [ -n "$TAG" ]     || { echo "::error::client_payload.tag is required"; exit 1; }
+          # Reject anything not already in the lockfile rather than silently
+          # adding a key the Dockerfile has no ARG for -- that would build an
+          # image quietly missing the new service.
+          python3 - <<'PY'
+          import json, os, sys
+          lock = json.load(open("cloudrun/vihi-app/services.lock.json"))
+          svc = os.environ["SERVICE"]
+          if svc not in lock["services"]:
+              sys.exit(f"::error::'{svc}' is not in services.lock.json. Add it there AND "
+                       f"add a matching ARG/FROM/COPY to Dockerfile.assembly first.")
+          PY
+
+      - name: Bump lockfile
+        id: bump
+        env:
+          SERVICE: ${{ github.event.client_payload.service }}
+          TAG: ${{ github.event.client_payload.tag }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os
+          path = "cloudrun/vihi-app/services.lock.json"
+          lock = json.load(open(path))
+          svc, tag = os.environ["SERVICE"], os.environ["TAG"]
+          old = lock["services"][svc]
+          if old == tag:
+              print(f"{svc} already at {tag}; nothing to do")
+              open(os.environ["GITHUB_OUTPUT"], "a").write("changed=false\n")
+          else:
+              lock["services"][svc] = tag
+              with open(path, "w") as f:
+                  json.dump(lock, f, indent=2)
+                  f.write("\n")
+              print(f"{svc}: {old} -> {tag}")
+              open(os.environ["GITHUB_OUTPUT"], "a").write("changed=true\n")
+          PY
+
+      - name: Commit
+        if: steps.bump.outputs.changed == 'true'
+        env:
+          SERVICE: ${{ github.event.client_payload.service }}
+          TAG: ${{ github.event.client_payload.tag }}
+        run: |
+          git config user.name  "vihi-ci"
+          git config user.email "ci@neosenth.com"
+          git add cloudrun/vihi-app/services.lock.json
+          git commit -m "chore(lock): $SERVICE -> $TAG"
+          git push origin main
+
+      - name: Dispatch deploy
+        if: steps.bump.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.client_payload.tag }}
+          SERVICE: ${{ github.event.client_payload.service }}
+        run: |
+          # The packed image gets its own tag: it is a different artefact from
+          # the service image that triggered it, and several services can share
+          # one packed build.
+          gh workflow run deploy-vihi-app \
+            --field tag="pack-$(date -u +%Y%m%d-%H%M%S)" \
+            --field mode=assembly
+          echo "deploy dispatched after $SERVICE -> $TAG"

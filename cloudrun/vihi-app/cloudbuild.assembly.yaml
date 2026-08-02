@@ -1,0 +1,101 @@
+# Assemble the packed vihi-app image from the per-service images on ghcr.io.
+#
+# The sibling cloudbuild.yaml COMPILES everything from source (~6-10 min). This
+# one copies prebuilt artefacts out of the images each service publishes from
+# its own repo, so the build is I/O rather than CPU.
+#
+# Registry split, deliberately:
+#   ghcr.io          — per-service images. Source of truth, portable, and what
+#                      you would deploy from if this ever moves off Cloud Run.
+#   Artifact Registry — only the assembled image, because Cloud Run requires it.
+#                      Derived and disposable: rebuildable from services.lock.json.
+#
+# Submit from the WORKSPACE ROOT:
+#
+#   gcloud builds submit --async \
+#     --config B-vihi-platform-ops/cloudrun/vihi-app/cloudbuild.assembly.yaml \
+#     --substitutions=_TAG=v0.0.5 .
+#
+# Tags come from services.lock.json, NOT from this file and not from :latest.
+# That is what makes a given packed image reproducible months later.
+
+substitutions:
+  _TAG: dev
+  _REGISTRY: asia-southeast1-docker.pkg.dev/vihi-prod/vihi
+  _IMAGE: vihi-app
+  _LOCKFILE: B-vihi-platform-ops/cloudrun/vihi-app/services.lock.json
+
+availableSecrets:
+  secretManager:
+    # Read access to the private per-service packages on ghcr.io. Same token the
+    # source build uses for the private gen-SDK repos.
+    - versionName: projects/vihi-prod/secrets/GHCR_PAT/versions/latest
+      env: GHCR_PAT
+
+options:
+  machineType: E2_HIGHCPU_8 # assembly is I/O bound; 32 cores bought nothing
+  diskSizeGb: 200
+  logging: CLOUD_LOGGING_ONLY
+
+timeout: 2400s
+
+steps:
+  - id: assemble
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    secretEnv: [GHCR_PAT]
+    env:
+      - DOCKER_BUILDKIT=1
+    args:
+      - -c
+      - |
+        set -euo pipefail
+
+        # ghcr.io login must happen before the build: every FROM in
+        # Dockerfile.assembly pulls a private package.
+        echo "$$GHCR_PAT" | docker login ghcr.io -u x-access-token --password-stdin
+
+        # Turn the lockfile into --build-arg flags. Keys map to the ARG names in
+        # Dockerfile.assembly; anything added to the lockfile must be added here
+        # and in the Dockerfile, and the build fails loudly rather than silently
+        # assembling a stale service.
+        python3 - <<'PY' > /workspace/build_args
+        import json
+        lock = json.load(open("${_LOCKFILE}"))
+        argname = {
+            "gateway": "GATEWAY", "user-service": "USER", "video-service": "VIDEO",
+            "interaction-service": "INTERACTION", "chat-service": "CHAT",
+            "search-service": "SEARCH", "feed-service": "FEED",
+            "notification-service": "NOTIFICATION", "link-service": "LINK",
+            "booking-service": "BOOKING", "content-service": "CONTENT",
+            "verification-service": "VERIFICATION", "admin-service": "ADMIN",
+            "localization-service": "LOCALIZATION", "ai-service": "AI",
+            "feed-ml": "FEEDML", "web": "WEB", "comms-service": "COMMS",
+            "admin-web": "ADMINWEB",
+        }
+        missing = set(argname) - set(lock["services"])
+        if missing:
+            raise SystemExit(f"services.lock.json is missing: {sorted(missing)}")
+        extra = set(lock["services"]) - set(argname)
+        if extra:
+            raise SystemExit(f"services.lock.json has services this build cannot map: {sorted(extra)}")
+        print(" ".join(f"--build-arg TAG_{argname[k]}={v}" for k, v in lock["services"].items()))
+        PY
+
+        echo "assembling from:"
+        python3 -c "import json;d=json.load(open('${_LOCKFILE}'));[print(f'  {k:24} {v}') for k,v in d['services'].items()]"
+
+        docker build \
+          -f B-vihi-platform-ops/cloudrun/vihi-app/Dockerfile.assembly \
+          $(cat /workspace/build_args) \
+          --progress=plain \
+          -t "${_REGISTRY}/${_IMAGE}:${_TAG}" \
+          -t "${_REGISTRY}/${_IMAGE}:latest" \
+          .
+
+        docker push "${_REGISTRY}/${_IMAGE}:${_TAG}"
+        docker push "${_REGISTRY}/${_IMAGE}:latest"
+
+images:
+  - ${_REGISTRY}/${_IMAGE}:${_TAG}
+  - ${_REGISTRY}/${_IMAGE}:latest

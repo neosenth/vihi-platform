@@ -25,6 +25,11 @@ on:
         description: "Skip the vihi-migrate job (only if you know the schema is unchanged)"
         type: boolean
         default: false
+      mode:
+        description: "assembly = copy prebuilt artefacts from ghcr.io (fast, default). compile = build everything from source (fallback)."
+        type: choice
+        options: [assembly, compile]
+        default: assembly
   push:
     branches: [main]
     paths:
@@ -89,11 +94,22 @@ jobs:
       # gitignore-style (a bare `scripts/` matches at ANY depth), unlike
       # .dockerignore which is root-anchored — root-only excludes need a leading
       # slash or per-service scripts/ dirs vanish and the build fails.
+      # assembly copies prebuilt artefacts out of the per-service ghcr.io images
+      # (~140s); compile rebuilds all ~22 components from source (~240s) and is
+      # kept as the fallback for when a service image is missing or suspect.
       - name: Build image on Cloud Build
         working-directory: workspace
+        env:
+          MODE: ${{ inputs.mode || 'assembly' }}
         run: |
+          if [ "$MODE" = "compile" ]; then
+            CONFIG=B-vihi-platform-ops/cloudrun/vihi-app/cloudbuild.yaml
+          else
+            CONFIG=B-vihi-platform-ops/cloudrun/vihi-app/cloudbuild.assembly.yaml
+          fi
+          echo "build mode: $MODE ($CONFIG)"
           gcloud builds submit \
-            --config B-vihi-platform-ops/cloudrun/vihi-app/cloudbuild.yaml \
+            --config "$CONFIG" \
             --substitutions=_TAG=${{ steps.tag.outputs.value }} \
             --project "$PROJECT_ID" \
             .
