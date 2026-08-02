@@ -4,7 +4,7 @@
 #
 #   jobs:
 #     build:
-#       uses: neosenth/vihi-platform-ops/.github/workflows/docker-build-push.yml@main
+#       uses: neosenth/pivot-vihi-platform-ops/.github/workflows/docker-build-push.yml@main
 #       with:
 #         image-name: vihi-user-service
 #       secrets: inherit
@@ -14,6 +14,12 @@
 # GHCR registry cache (:buildcache) instead of the old self-hosted /cache dir.
 # Private-module access (github.com/neosenth/vihi-gen-go) is provided to the
 # Docker build as a BuildKit secret (id=netrc) — never COPY'd into layers.
+#
+# NOTE on repo names: the canonical GitHub repos are neosenth/pivot-vihi-*; the
+# un-prefixed neosenth/vihi-* repos are STALE duplicates. The gen-go Go module
+# path stays github.com/neosenth/vihi-gen-go (the pivot repo declares it), so
+# every place that fetches it must rewrite the URL to pivot-vihi-gen-go —
+# see the pre-build step below and each service Dockerfile's builder stage.
 
 name: Docker Build Push (reusable)
 
@@ -72,6 +78,11 @@ jobs:
           GOPRIVATE: github.com/neosenth/*
           GONOSUMDB: github.com/neosenth/*
         run: |
+          # Canonical repos are neosenth/pivot-vihi-*; the gen-go MODULE PATH is
+          # still github.com/neosenth/vihi-gen-go, so map it to the pivot repo.
+          # git picks the longest matching insteadOf prefix, so this specific rule
+          # wins over the generic org-wide auth rule below.
+          git config --global url."https://x-access-token:${{ secrets.GH_REPO_PAT }}@github.com/neosenth/pivot-vihi-gen-go".insteadOf "https://github.com/neosenth/vihi-gen-go"
           git config --global url."https://x-access-token:${{ secrets.GH_REPO_PAT }}@github.com/neosenth/".insteadOf "https://github.com/neosenth/"
           ${{ inputs.pre-build-command }}
 
