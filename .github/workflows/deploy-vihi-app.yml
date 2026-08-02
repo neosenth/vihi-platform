@@ -94,52 +94,54 @@ jobs:
       # gitignore-style (a bare `scripts/` matches at ANY depth), unlike
       # .dockerignore which is root-anchored — root-only excludes need a leading
       # slash or per-service scripts/ dirs vanish and the build fails.
-      # assembly copies prebuilt artefacts out of the per-service ghcr.io images
-      # (~140s); compile rebuilds all ~22 components from source (~240s) and is
-      # kept as the fallback for when a service image is missing or suspect.
-      - name: Build image on Cloud Build
+      # Cloud Build runs the WHOLE pipeline: build -> migrate -> deploy ->
+      # smoke. This step only submits it. Previously the runner sat blocked for
+      # minutes watching a remote build it was merely observing, and the result
+      # was split across two systems.
+      #
+      # --async returns as soon as the build is queued. The build's own log is
+      # the source of truth; a failure there leaves the previous revision
+      # serving, because deploy only runs after migrate succeeds.
+      - name: Submit pipeline to Cloud Build
         working-directory: workspace
         env:
           MODE: ${{ inputs.mode || 'assembly' }}
+          SKIP: ${{ inputs.skip_migrations && 'true' || 'false' }}
         run: |
+          set -euo pipefail
           if [ "$MODE" = "compile" ]; then
             CONFIG=B-vihi-platform-ops/cloudrun/vihi-app/cloudbuild.yaml
           else
             CONFIG=B-vihi-platform-ops/cloudrun/vihi-app/cloudbuild.assembly.yaml
           fi
-          echo "build mode: $MODE ($CONFIG)"
-          gcloud builds submit \
+          echo "mode=$MODE config=$CONFIG"
+          BUILD_ID=$(gcloud builds submit --async \
             --config "$CONFIG" \
-            --substitutions=_TAG=${{ steps.tag.outputs.value }} \
+            --substitutions=_TAG=${{ steps.tag.outputs.value }},_SKIP_MIGRATIONS=$SKIP \
             --project "$PROJECT_ID" \
-            .
+            --format='value(id)' \
+            .)
+          URL="https://console.cloud.google.com/cloud-build/builds/$BUILD_ID?project=$PROJECT_ID"
+          echo "build:  $BUILD_ID"
+          echo "console: $URL"
 
-      # Migrations run as a separate Cloud Run job so cold starts never pay for
-      # them. Must succeed before the new image serves traffic.
-      - name: Run database migrations
-        if: ${{ !inputs.skip_migrations }}
-        run: |
-          gcloud run jobs update "$JOB" \
-            --image "$REGISTRY/$SERVICE:${{ steps.tag.outputs.value }}" \
-            --region "$REGION" --project "$PROJECT_ID"
-          gcloud run jobs execute "$JOB" \
-            --region "$REGION" --project "$PROJECT_ID" --wait
-
-      - name: Deploy to Cloud Run
-        run: |
-          gcloud run deploy "$SERVICE" \
-            --image "$REGISTRY/$SERVICE:${{ steps.tag.outputs.value }}" \
-            --region "$REGION" --project "$PROJECT_ID"
-
-      # A deploy that returns 200 on /livez but cannot reach Neon is a bad deploy.
-      # ListServedAreas is a public read that goes gateway -> user-service -> Neon,
-      # so it fails loudly if any layer is broken.
-      - name: Smoke test
-        run: |
-          set -euo pipefail
-          URL=$(gcloud run services describe "$SERVICE" --region "$REGION" \
-                  --project "$PROJECT_ID" --format='value(status.url)')
-          curl -fsS --max-time 60 "$URL/livez" >/dev/null
-          curl -fsS --max-time 60 -X POST -H 'Content-Type: application/json' -d '{}' \
-            "$URL/user.v1.UserService/ListServedAreas" | grep -q '"areas"'
-          echo "smoke ok: $URL"
+          # The run page is where someone looks first, and the result now lives
+          # in Cloud Build rather than here — so make the jump one click.
+          {
+            echo "### Deploy submitted"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| build | \`$BUILD_ID\` |"
+            echo "| image tag | \`${{ steps.tag.outputs.value }}\` |"
+            echo "| mode | \`$MODE\` |"
+            echo ""
+            echo "**[Watch it in Cloud Build]($URL)**"
+            echo ""
+            echo "Cloud Build runs build → migrate → deploy → smoke. A failure there"
+            echo "leaves the previous revision serving; this workflow only submits."
+            echo ""
+            echo '```'
+            echo "gcloud builds log --stream $BUILD_ID --project $PROJECT_ID"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

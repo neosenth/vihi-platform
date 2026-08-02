@@ -22,6 +22,10 @@ substitutions:
   _TAG: dev
   _REGISTRY: asia-southeast1-docker.pkg.dev/vihi-prod/vihi
   _IMAGE: vihi-app
+  _SERVICE: vihi-app
+  _JOB: vihi-migrate
+  _REGION: asia-southeast1
+  _SKIP_MIGRATIONS: "false"
 
 availableSecrets:
   secretManager:
@@ -58,6 +62,58 @@ steps:
         rm -f /tmp/netrc
         docker push "${_REGISTRY}/${_IMAGE}:${_TAG}"
         docker push "${_REGISTRY}/${_IMAGE}:latest"
+
+  # Everything below used to run in GitHub Actions, which meant a runner sat
+  # blocked for minutes watching a build it was only observing. Doing it here
+  # keeps the whole pipeline in one place with one pass/fail, and lets the
+  # caller fire-and-forget with --async.
+
+  # Migrations run as a Cloud Run job BEFORE the new image serves traffic, so a
+  # failed migration fails the pipeline instead of half-upgrading production.
+  - id: migrate
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        if [ "${_SKIP_MIGRATIONS}" = "true" ]; then
+          echo "skipping migrations (_SKIP_MIGRATIONS=true)"
+          exit 0
+        fi
+        gcloud run jobs update "${_JOB}" \
+          --image "${_REGISTRY}/${_IMAGE}:${_TAG}" \
+          --region "${_REGION}" --project "$PROJECT_ID"
+        gcloud run jobs execute "${_JOB}" \
+          --region "${_REGION}" --project "$PROJECT_ID" --wait
+
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        gcloud run deploy "${_SERVICE}" \
+          --image "${_REGISTRY}/${_IMAGE}:${_TAG}" \
+          --region "${_REGION}" --project "$PROJECT_ID"
+
+  # A deploy that answers /livez but cannot reach Neon is a bad deploy.
+  # ListServedAreas goes gateway -> user-service -> Neon, so it fails loudly if
+  # any layer is broken. Failing here leaves the previous revision serving.
+  - id: smoke
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        URL=$(gcloud run services describe "${_SERVICE}" --region "${_REGION}" \
+                --project "$PROJECT_ID" --format='value(status.url)')
+        curl -fsS --max-time 60 "$$URL/livez" >/dev/null
+        curl -fsS --max-time 60 -X POST -H 'Content-Type: application/json' -d '{}' \
+          "$$URL/user.v1.UserService/ListServedAreas" | grep -q '"areas"'
+        echo "smoke ok: $$URL"
 
 images:
   - ${_REGISTRY}/${_IMAGE}:${_TAG}

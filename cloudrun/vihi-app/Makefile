@@ -133,3 +133,44 @@ shell: ## Open a shell inside the image
 push: ## Tag + push to Artifact Registry
 	docker tag $(IMAGE):$(TAG) $(REGISTRY)/$(IMAGE):$(TAG)
 	docker push $(REGISTRY)/$(IMAGE):$(TAG)
+
+# --- deploy -----------------------------------------------------------------
+# Cloud Build does the whole pipeline (assemble -> migrate -> deploy -> smoke),
+# so this only has to submit and, by default, stream the log back. Nothing sits
+# blocking a CI runner just to watch a remote build.
+#
+#   make deploy              # submit and follow
+#   make deploy ASYNC=1      # submit and return immediately
+#   make deploy MODE=compile # rebuild from source instead of assembling
+#   make deploy SKIP_MIGRATIONS=1
+DEPLOY_TAG       ?= pack-$(shell date +%Y%m%d-%H%M)
+MODE             ?= assembly
+SKIP_MIGRATIONS  ?=
+ASYNC            ?=
+PROJECT          ?= vihi-prod
+
+CB_CONFIG := $(if $(filter compile,$(MODE)),$(REL)/cloudbuild.yaml,$(REL)/cloudbuild.assembly.yaml)
+CB_SUBS   := _TAG=$(DEPLOY_TAG)$(if $(SKIP_MIGRATIONS),$(comma)_SKIP_MIGRATIONS=true)
+
+.PHONY: deploy
+deploy: ## Build + migrate + deploy + smoke via Cloud Build (MODE=assembly|compile)
+	@echo "mode=$(MODE) tag=$(DEPLOY_TAG)"
+	@cd $(ROOT) && id=$$(gcloud builds submit --async \
+	  --config $(CB_CONFIG) \
+	  --substitutions=$(CB_SUBS) \
+	  --project $(PROJECT) \
+	  --format='value(id)' \
+	  . ) && \
+	printf '\n  build   %s\n  console https://console.cloud.google.com/cloud-build/builds/%s?project=$(PROJECT)\n  stream  gcloud builds log --stream %s --project $(PROJECT)\n\n' "$$id" "$$id" "$$id" && \
+	if [ -z "$(ASYNC)" ]; then \
+	  gcloud builds log --stream "$$id" --project $(PROJECT); \
+	else \
+	  echo "submitted (ASYNC=1) — not waiting."; \
+	fi
+
+.PHONY: deploy-status
+deploy-status: ## Show the most recent Cloud Build and the live revision
+	@gcloud builds list --project $(PROJECT) --limit 1 \
+	  --format="table(id.slice(:8),status,substitutions._TAG)"
+	@gcloud run services describe vihi-app --region asia-southeast1 --project $(PROJECT) \
+	  --format="value('live: '.concat(status.traffic[0].revisionName))"
