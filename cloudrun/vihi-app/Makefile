@@ -6,7 +6,7 @@
 SHELL       := /bin/bash
 HERE        := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 ROOT        := $(abspath $(HERE)/../../..)
-REL         := B-vihi-platform-ops/cloudrun/vihi-app
+REL         := vihi-platform/cloudrun/vihi-app
 
 IMAGE       ?= vihi-app
 TAG         ?= dev

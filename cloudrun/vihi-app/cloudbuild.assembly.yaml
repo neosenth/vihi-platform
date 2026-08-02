@@ -13,7 +13,7 @@
 # Submit from the WORKSPACE ROOT:
 #
 #   gcloud builds submit --async \
-#     --config B-vihi-platform-ops/cloudrun/vihi-app/cloudbuild.assembly.yaml \
+#     --config vihi-platform/cloudrun/vihi-app/cloudbuild.assembly.yaml \
 #     --substitutions=_TAG=v0.0.5 .
 #
 # Tags come from services.lock.json, NOT from this file and not from :latest.
@@ -27,7 +27,7 @@ substitutions:
   _JOB: vihi-migrate
   _REGION: asia-southeast1
   _SKIP_MIGRATIONS: "false"
-  _LOCKFILE: B-vihi-platform-ops/cloudrun/vihi-app/services.lock.json
+  _LOCKFILE: vihi-platform/cloudrun/vihi-app/services.lock.json
 
 availableSecrets:
   secretManager:
@@ -90,7 +90,7 @@ steps:
         python3 -c "import json;d=json.load(open('${_LOCKFILE}'));[print(f'  {k:24} {v}') for k,v in d['services'].items()]"
 
         docker build \
-          -f B-vihi-platform-ops/cloudrun/vihi-app/Dockerfile.assembly \
+          -f vihi-platform/cloudrun/vihi-app/Dockerfile.assembly \
           $(cat /workspace/build_args) \
           --progress=plain \
           -t "${_REGISTRY}/${_IMAGE}:${_TAG}" \

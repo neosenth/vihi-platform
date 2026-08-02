@@ -3,18 +3,18 @@
 # vihi-app — the process-packed Cloud Run image (SERVERLESS_MIGRATION_PLAN Phase 1.3).
 #
 # BUILD CONTEXT IS THE WORKSPACE ROOT (the directory that contains vihi-gateway/,
-# vihi-user-service/, … and B-vihi-platform-ops/). Invoke it as:
+# vihi-user-service/, … and vihi-platform/). Invoke it as:
 #
 #   cd <workspace-root>
 #   gh auth token > /tmp/gh_token           # or use the CI GH_REPO_PAT
 #   printf 'machine github.com login x-access-token password %s\n' "$(cat /tmp/gh_token)" > /tmp/netrc
 #   DOCKER_BUILDKIT=1 docker build \
-#       -f B-vihi-platform-ops/cloudrun/vihi-app/Dockerfile \
+#       -f vihi-platform/cloudrun/vihi-app/Dockerfile \
 #       --secret id=netrc,src=/tmp/netrc \
 #       --platform linux/amd64 \
 #       -t vihi-app:dev .
 #
-# (`make build` in B-vihi-platform-ops/cloudrun/vihi-app does all of the above.)
+# (`make build` in vihi-platform/cloudrun/vihi-app does all of the above.)
 #
 # The netrc secret is required: every Go module depends on the PRIVATE
 # github.com/neosenth/vihi-gen-go, and both Python services depend on the
@@ -67,7 +67,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 
 # --- supervisor (this repo, stdlib only) -------------------------------------
 FROM gobase AS build-supervisor
-COPY B-vihi-platform-ops/cloudrun/vihi-app/supervisor/ ./
+COPY vihi-platform/cloudrun/vihi-app/supervisor/ ./
 RUN --mount=type=cache,target=/root/.cache/go-build \
     go build -ldflags="-w -s" -o /out/supervisor .
 
@@ -389,9 +389,9 @@ COPY vihi-comms-service/package.json        /opt/comms-service/package.json
 COPY --from=build-admin-web /build/dist /srv/admin-web
 
 # --- edge + supervisor assets ------------------------------------------------
-COPY B-vihi-platform-ops/cloudrun/vihi-app/Caddyfile /etc/caddy/Caddyfile
-COPY B-vihi-platform-ops/cloudrun/vihi-app/docker/nats.conf /etc/nats/nats.conf
-COPY B-vihi-platform-ops/cloudrun/vihi-app/nats/     /app/nats/
+COPY vihi-platform/cloudrun/vihi-app/Caddyfile /etc/caddy/Caddyfile
+COPY vihi-platform/cloudrun/vihi-app/docker/nats.conf /etc/nats/nats.conf
+COPY vihi-platform/cloudrun/vihi-app/nats/     /app/nats/
 COPY --from=geoip /out/ /var/lib/geoip/
 
 RUN mkdir -p /tmp/nats /tmp/caddy && chown -R vihi:vihi /tmp/nats /tmp/caddy /app/nats \

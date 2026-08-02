@@ -24,11 +24,11 @@ rework** — the gateway is still the only door.
 ## Build
 
 The build context is the **workspace root** (the directory containing
-`vihi-gateway/`, `vihi-user-service/`, … and `B-vihi-platform-ops/`), because
+`vihi-gateway/`, `vihi-user-service/`, … and `vihi-platform/`), because
 each service is compiled straight from its sibling repo.
 
 ```bash
-cd B-vihi-platform-ops/cloudrun/vihi-app
+cd vihi-platform/cloudrun/vihi-app
 make netrc          # writes .netrc.build from `gh auth token` or $GH_REPO_PAT
 make build          # linux/amd64 (Cloud Run); PLATFORM= for a native build
 ```
@@ -38,8 +38,8 @@ which expands to:
 ```bash
 cd <workspace-root>
 DOCKER_BUILDKIT=1 docker build \
-  -f B-vihi-platform-ops/cloudrun/vihi-app/Dockerfile \
-  --secret id=netrc,src=B-vihi-platform-ops/cloudrun/vihi-app/.netrc.build \
+  -f vihi-platform/cloudrun/vihi-app/Dockerfile \
+  --secret id=netrc,src=vihi-platform/cloudrun/vihi-app/.netrc.build \
   --platform linux/amd64 \
   -t vihi-app:dev .
 ```

@@ -1,5 +1,5 @@
 # Controls what `gcloud builds submit` uploads from the workspace root.
-# Mirrors B-vihi-platform-ops/cloudrun/vihi-app/Dockerfile.dockerignore — the
+# Mirrors vihi-platform/cloudrun/vihi-app/Dockerfile.dockerignore — the
 # Docker build context and the Cloud Build upload must agree, or the build
 # fails remotely on a file that exists locally.
 #
@@ -11,7 +11,7 @@
 **/.netrc.*
 **/.env
 **/.env.*
-B-vihi-platform-ops/cloudrun/vihi-app/env/runtime.env
+vihi-platform/cloudrun/vihi-app/env/runtime.env
 **/*.enc.yaml
 **/kubeconfig.yaml
 **/terraform.tfvars
@@ -39,7 +39,7 @@ B-vihi-platform-ops/cloudrun/vihi-app/env/runtime.env
 /vihi-flutter-app/
 /vihi-proto-registry/
 /vihi-payment-service/
-/A-vihi-infra/
+/vihi-infra/
 /C-vihi-gitops/
 /docs/
 /pivot_audit/
@@ -48,9 +48,9 @@ B-vihi-platform-ops/cloudrun/vihi-app/env/runtime.env
 /*.md
 
 # platform-ops: only cloudrun/vihi-app is needed
-B-vihi-platform-ops/environments/
-B-vihi-platform-ops/docs/
-B-vihi-platform-ops/scripts/
+vihi-platform/environments/
+vihi-platform/docs/
+vihi-platform/scripts/
 
 # Build artefacts / caches
 **/node_modules

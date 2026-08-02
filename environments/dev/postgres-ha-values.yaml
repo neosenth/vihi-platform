@@ -1,4 +1,0 @@
-# Deprecated after CNPG migration.
-# Use:
-# - cnpg-operator-values.yaml
-# - cnpg/*.yaml manifests

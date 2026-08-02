@@ -5,7 +5,7 @@
 #
 # Auth is Workload Identity Federation — no JSON key anywhere. The pool, provider
 # and deployer service account are created by
-# A-vihi-infra/infra/terraform/envs/prod (module.gcp_github_wif); the provider is
+# vihi-terraform/envs/prod (module.gcp_github_wif); the provider is
 # restricted to repositories owned by the `neosenth` org.
 #
 # The build itself runs on Cloud Build rather than on the runner: the image
@@ -58,7 +58,7 @@ jobs:
       - name: Check out platform-ops
         uses: actions/checkout@v4
         with:
-          path: workspace/B-vihi-platform-ops
+          path: workspace/vihi-platform
 
       # Google auth comes BEFORE the service-repo checkout on purpose: the token
       # that can read the private repos is pulled from Secret Manager, not from
@@ -76,15 +76,15 @@ jobs:
 
       - name: Check out service repos
         run: |
-          chmod +x workspace/B-vihi-platform-ops/scripts/ci/checkout-all.sh
+          chmod +x workspace/vihi-platform/scripts/ci/checkout-all.sh
           GH_TOKEN="$(gcloud secrets versions access latest --secret GH_REPO_PAT --project "$PROJECT_ID")" \
-            workspace/B-vihi-platform-ops/scripts/ci/checkout-all.sh workspace
+            workspace/vihi-platform/scripts/ci/checkout-all.sh workspace
 
       # .gcloudignore lives at the workspace root and is what keeps the 13 GB
       # tree down to a ~37 MB upload. It is not in any single repo, so CI writes
       # the copy that platform-ops carries.
       - name: Stage build-context ignore file
-        run: cp workspace/B-vihi-platform-ops/cloudrun/vihi-app/gcloudignore workspace/.gcloudignore
+        run: cp workspace/vihi-platform/cloudrun/vihi-app/gcloudignore workspace/.gcloudignore
 
       - name: Resolve image tag
         id: tag
@@ -110,9 +110,9 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$MODE" = "compile" ]; then
-            CONFIG=B-vihi-platform-ops/cloudrun/vihi-app/cloudbuild.yaml
+            CONFIG=vihi-platform/cloudrun/vihi-app/cloudbuild.yaml
           else
-            CONFIG=B-vihi-platform-ops/cloudrun/vihi-app/cloudbuild.assembly.yaml
+            CONFIG=vihi-platform/cloudrun/vihi-app/cloudbuild.assembly.yaml
           fi
           echo "mode=$MODE config=$CONFIG"
           BUILD_ID=$(gcloud builds submit --async \

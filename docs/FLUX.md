@@ -2,7 +2,7 @@
 
 ## Scope
 
-`vihi-platform-ops` owns Flux bootstrap for each cluster. `vihi-gitops` owns the app and app-adjacent Kubernetes resources that Flux reconciles after bootstrap.
+`vihi-platform` owns Flux bootstrap for each cluster. `vihi-gitops` owns the app and app-adjacent Kubernetes resources that Flux reconciles after bootstrap.
 
 ## Bootstrap ownership
 

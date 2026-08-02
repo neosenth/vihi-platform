@@ -125,7 +125,7 @@ COPY --from=nodebin    /usr/local/bin/node          /usr/local/bin/node
 # --- supervisor (the only thing still compiled here; it lives in this repo) --
 FROM golang:1.25.6-bookworm AS build-supervisor
 WORKDIR /src
-COPY B-vihi-platform-ops/cloudrun/vihi-app/supervisor/ ./
+COPY vihi-platform/cloudrun/vihi-app/supervisor/ ./
 RUN CGO_ENABLED=0 go build -ldflags="-w -s" -o /out/supervisor .
 
 FROM final AS assembled
@@ -203,9 +203,9 @@ COPY --from=svc-adminweb /usr/share/nginx/html   /srv/admin-web
 COPY vihi-web/init.sql /opt/vihi-web/init.sql
 COPY vihi-web/content  /opt/vihi-web/content
 
-COPY B-vihi-platform-ops/cloudrun/vihi-app/Caddyfile        /etc/caddy/Caddyfile
-COPY B-vihi-platform-ops/cloudrun/vihi-app/docker/nats.conf /etc/nats/nats.conf
-COPY B-vihi-platform-ops/cloudrun/vihi-app/nats/            /app/nats/
+COPY vihi-platform/cloudrun/vihi-app/Caddyfile        /etc/caddy/Caddyfile
+COPY vihi-platform/cloudrun/vihi-app/docker/nats.conf /etc/nats/nats.conf
+COPY vihi-platform/cloudrun/vihi-app/nats/            /app/nats/
 COPY --from=geoip /out/ /var/lib/geoip/
 
 ENV PORT=8080 \

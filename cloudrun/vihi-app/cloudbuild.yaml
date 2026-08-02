@@ -10,7 +10,7 @@
 # trimmed by .gcloudignore there):
 #
 #   gcloud builds submit --async \
-#     --config B-vihi-platform-ops/cloudrun/vihi-app/cloudbuild.yaml \
+#     --config vihi-platform/cloudrun/vihi-app/cloudbuild.yaml \
 #     --substitutions=_TAG=v0.0.1 .
 #
 # Auth: the private gen-SDK repos are fetched over HTTPS with a netrc built
@@ -53,7 +53,7 @@ steps:
         umask 077
         printf 'machine github.com login x-access-token password %s\n' "$$GH_REPO_PAT" > /tmp/netrc
         docker build \
-          -f B-vihi-platform-ops/cloudrun/vihi-app/Dockerfile \
+          -f vihi-platform/cloudrun/vihi-app/Dockerfile \
           --secret id=netrc,src=/tmp/netrc \
           --progress=plain \
           -t "${_REGISTRY}/${_IMAGE}:${_TAG}" \
