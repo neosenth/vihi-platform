@@ -6,9 +6,7 @@
 # repo, so CI has to clone the rest. Locally this is just the developer's
 # existing working tree and the script is unnecessary.
 #
-# Canonical repos are `pivot-vihi-*`. The un-prefixed `neosenth/vihi-*` repos on
-# GitHub are STALE duplicates — cloning those silently builds old code (and, for
-# the gen-SDKs, pins a version that no longer resolves).
+# Repo names match the directory names below one-for-one (`neosenth/<repo>`).
 #
 # Usage:
 #   GH_TOKEN=<pat> ./checkout-all.sh <workspace-dir> [ref]
@@ -21,7 +19,6 @@ set -euo pipefail
 WORKSPACE="${1:?usage: checkout-all.sh <workspace-dir> [ref]}"
 REF="${2:-main}"
 ORG="${ORG:-neosenth}"
-PREFIX="${REPO_PREFIX:-pivot-}"
 : "${GH_TOKEN:?GH_TOKEN must be set (needs read access to the private repos)}"
 
 REPOS=(
@@ -57,7 +54,7 @@ for repo in "${REPOS[@]}"; do
   fi
   echo "clone $repo"
   git clone --depth 1 --branch "$REF" \
-    "https://x-access-token:${GH_TOKEN}@github.com/${ORG}/${PREFIX}${repo}.git" \
+    "https://x-access-token:${GH_TOKEN}@github.com/${ORG}/${repo}.git" \
     "$target" 2>&1 | sed "s/${GH_TOKEN}/***/g"
 done
 

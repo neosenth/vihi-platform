@@ -20,14 +20,8 @@
 # github.com/neosenth/vihi-gen-go, and both Python services depend on the
 # private github.com/neosenth/vihi-gen-python.
 #
-# REPO NAMES: the canonical GitHub repos are neosenth/pivot-vihi-*; the
-# un-prefixed neosenth/vihi-* repos are STALE duplicates (they stop at
-# v0.0.189). The gen-go MODULE PATH deliberately stays
-# github.com/neosenth/vihi-gen-go — the pivot repo declares that path — so the
-# Go stages rewrite the fetch URL with `git config insteadOf` (see `gobase`).
-# Python needs no rewrite: the poetry.lock git URL already names the pivot repo.
-# In both cases auth comes from the netrc BuildKit secret, which is mounted
-# per-RUN and never lands in a layer. NEVER bake a token into an ARG/ENV/COPY.
+# Auth for those comes from the netrc BuildKit secret, which is mounted per-RUN
+# and never lands in a layer. NEVER bake a token into an ARG/ENV/COPY.
 
 ARG GO_IMAGE=golang:1.25.6-alpine3.23
 # Escape hatch for the "missing gen SDK tag" problem (see README): point Go at a
@@ -62,12 +56,6 @@ ENV GOPROXY=${GOPROXY_LIST} \
     GOPRIVATE=github.com/neosenth/* \
     GONOSUMDB=github.com/neosenth/* \
     GONOSUMCHECK=1
-# Module path github.com/neosenth/vihi-gen-go lives in the neosenth/pivot-vihi-gen-go
-# repo. Rewrite it here (token-free, safe to bake) so the build never depends on
-# the host's git config; auth still comes from the netrc secret.
-RUN git config --global \
-      url."https://github.com/neosenth/pivot-vihi-gen-go".insteadOf \
-      "https://github.com/neosenth/vihi-gen-go"
 WORKDIR /src
 
 # --- golang-migrate CLI (public module, no netrc needed) ---------------------
@@ -237,9 +225,8 @@ COPY --from=build-localization /out/localization-worker /localization-worker
 # Python builders — one venv per service so their site-packages never collide.
 #
 # Both poetry.lock files pin `vihi-api` to the git source
-# https://github.com/neosenth/pivot-vihi-gen-python.git@v0.0.214 (the canonical
-# pivot repo — no URL rewrite needed here). It is PRIVATE, so `poetry install`
-# still needs the netrc BuildKit secret mounted on each RUN below.
+# https://github.com/neosenth/vihi-gen-python.git@v0.0.214. It is PRIVATE, so
+# `poetry install` still needs the netrc BuildKit secret mounted on each RUN below.
 # =============================================================================
 FROM ${PY_IMAGE} AS pybase
 RUN apt-get update && apt-get install -y --no-install-recommends \

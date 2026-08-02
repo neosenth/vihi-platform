@@ -26,12 +26,8 @@ help:
 	  awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
 
 # --- private module auth ----------------------------------------------------
-# Every Go module needs the module path github.com/neosenth/vihi-gen-go and both
-# Python services need vihi-gen-python — both PRIVATE, and both actually hosted
-# in the canonical neosenth/pivot-vihi-gen-* repos (the un-prefixed
-# neosenth/vihi-gen-* repos on GitHub are stale duplicates). The Dockerfile's
-# `gobase` stage rewrites the Go fetch URL to pivot-vihi-gen-go; poetry.lock
-# already names pivot-vihi-gen-python. Both still need the token below, which is
+# Every Go module needs github.com/neosenth/vihi-gen-go and both Python services
+# need vihi-gen-python. Both are PRIVATE, so they need the token below, which is
 # passed as a BuildKit secret (--secret id=netrc) and never enters a layer.
 $(NETRC):
 	@set -euo pipefail; \
@@ -73,9 +69,9 @@ build: $(NETRC) ## Build the packed image (context = workspace root)
 build-native: ## Build for the host architecture (fast local smoke test)
 	$(MAKE) build PLATFORM=
 
-# FALLBACK ONLY (see README "Known gaps" #0 — the missing-tag blocker is RESOLVED
-# now that the gen SDKs are fetched from neosenth/pivot-vihi-gen-*). Serves Go
-# modules from the host module cache instead of github.com; only works if this
+# FALLBACK ONLY (see README "Known gaps" #0 — the missing-tag blocker is
+# RESOLVED). Serves Go modules from the host module cache instead of
+# github.com; only works if this
 # host already downloaded github.com/neosenth/vihi-gen-go@<pinned version>, so it
 # is useless in CI/clean rooms. Prefer plain `make build`.
 GOMODPROXY ?= $(shell go env GOMODCACHE)/cache/download

@@ -51,21 +51,11 @@ this as the `GH_REPO_PAT` org secret). It is passed as a BuildKit secret
 (`--secret id=netrc`), mounted per-`RUN`, and **never** baked into a layer —
 do not turn it into an `ARG`/`ENV`/`COPY`.
 
-**Repo names vs. module names.** The canonical GitHub repos are
-`neosenth/pivot-vihi-*`; the un-prefixed `neosenth/vihi-*` repos are stale
-duplicates. The Go *module path* stays `github.com/neosenth/vihi-gen-go` (the
-pivot repo declares it), so the `gobase` stage runs
-
-```
-git config --global \
-  url."https://github.com/neosenth/pivot-vihi-gen-go".insteadOf \
-  "https://github.com/neosenth/vihi-gen-go"
-```
-
-which every Go build stage inherits. That rewrite carries no token, so it is
-safe in a layer, and it makes the build independent of the host's git config.
-The Python side needs no rewrite — both `poetry.lock` files already point at
-`https://github.com/neosenth/pivot-vihi-gen-python.git@v0.0.214`.
+**Repo names vs. module names.** Repo names and module paths now match
+one-for-one: the Go SDK module `github.com/neosenth/vihi-gen-go` lives in
+`neosenth/vihi-gen-go`, and both `poetry.lock` files point at
+`https://github.com/neosenth/vihi-gen-python.git@v0.0.214`. No URL rewriting is
+needed anywhere — only the `netrc` secret, because the repos are private.
 
 Build-cache notes:
 
@@ -291,38 +281,35 @@ Verified:
 Not yet verified:
 
 * The two **Python venvs** — were blocked by gap #0 below and stubbed to prove
-  the rest of the assembly. Gap #0 is now resolved (the SDK lives in
-  `pivot-vihi-gen-python`), so a real venv build has not been re-run yet.
+  the rest of the assembly. Gap #0 is now resolved, so a real venv build has not
+  been re-run yet.
 * A **linux/amd64** build (this was a native arm64 build) and any run against a
   real Neon database (`MODE=migrate`, full `MODE=serve`).
 
 ## Known gaps / follow-ups
 
-0. **RESOLVED (2026-08-02) — the "missing SDK tags" blocker was a wrong-repo
-   problem.** The tags were never lost: the canonical repos are
-   `neosenth/pivot-vihi-gen-{go,python,dart,ts}`, and the un-prefixed
-   `neosenth/vihi-gen-*` repos (re-created 2026-07-16) are stale duplicates that
-   stop at `v0.0.189` — which is what the old `unknown revision v0.0.214` error
-   was really reporting.
+0. **RESOLVED — the "missing SDK tags" blocker was a wrong-repo problem.** The
+   tags were never lost. For a while the canonical repos carried a `pivot-`
+   prefix while stale un-prefixed duplicates (re-created 2026-07-16) stopped at
+   `v0.0.189` — which is what the old `unknown revision v0.0.214` error was
+   really reporting. On **2026-08-03** the duplicates were renamed to
+   `neosenth/legacy-vihi-*` and the canonical repos took the plain names, so the
+   `pivot-` prefix is gone and repo names match module paths and image names.
 
    ```
-   $ gh api repos/neosenth/pivot-vihi-gen-go/tags -q '.[].name' | head -1
+   $ gh api repos/neosenth/vihi-gen-go/tags -q '.[].name' | head -1
    v0.0.214
-   $ git ls-remote https://github.com/neosenth/pivot-vihi-gen-python.git v0.0.214
+   $ git ls-remote https://github.com/neosenth/vihi-gen-python.git v0.0.214
    99b0a7ae9d4f6828ebcd85918ae3731761382c3a   refs/tags/v0.0.214
    ```
 
-   Fixed at file level, so clean rooms and CI work without any host git config:
-
-   * Go — the module path stays `github.com/neosenth/vihi-gen-go`; the `gobase`
-     stage (and every per-service `Dockerfile` builder stage, and the reusable
-     `docker-build-push.yml` pre-build step) rewrites the fetch URL to
-     `pivot-vihi-gen-go` via `git config insteadOf`.
-   * Python — both `poetry.lock`/`pyproject.toml` pairs now pin
-     `git+https://github.com/neosenth/pivot-vihi-gen-python.git@v0.0.214`
-     (same resolved commit `99b0a7ae…`).
-   * Dart — `vihi-flutter-app/pubspec.yaml` points at
-     `git@github.com:neosenth/pivot-vihi-gen-dart.git` (same resolved ref).
+   Because the names now line up, every `git config insteadOf` rewrite that used
+   to bridge the mismatch has been deleted — from the `gobase` stage, each
+   per-service `Dockerfile` builder stage, and the reusable
+   `docker-build-push.yml` pre-build step. The only thing a clean room or CI
+   still needs is the `netrc` secret, since the repos are private. Manifests pin
+   the plain names: `git+https://github.com/neosenth/vihi-gen-python.git@v0.0.214`
+   for Python and `git@github.com:neosenth/vihi-gen-dart.git` for Dart.
 
    `make build-offline` (host module cache as a file:// proxy) is now only a
    **fallback** for working without network/token access — it cannot help CI and

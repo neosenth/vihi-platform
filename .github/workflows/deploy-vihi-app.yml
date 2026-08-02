@@ -49,8 +49,7 @@ jobs:
     steps:
       # The Docker build context is the whole workspace — every service repo is a
       # sibling of platform-ops. Actions checks out one repo, so the sources have
-      # to be assembled. `repository: neosenth/pivot-vihi-*` — the un-prefixed
-      # repos on GitHub are stale duplicates.
+      # to be assembled (see scripts/ci/checkout-all.sh).
       - name: Check out platform-ops
         uses: actions/checkout@v4
         with:
@@ -58,10 +57,9 @@ jobs:
 
       # Google auth comes BEFORE the service-repo checkout on purpose: the token
       # that can read the private repos is pulled from Secret Manager, not from
-      # a GitHub secret. One source of truth — the org-level GH_REPO_PAT was
-      # scoped to the old un-prefixed repos and 403s on every `pivot-*` clone,
-      # and keeping two copies of the same credential in sync is how that
-      # happens. This step itself is keyless (Workload Identity Federation).
+      # a GitHub secret. One source of truth — keeping two copies of the same
+      # credential in sync is how repo-scope drift causes 403s on clone.
+      # This step itself is keyless (Workload Identity Federation).
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:
