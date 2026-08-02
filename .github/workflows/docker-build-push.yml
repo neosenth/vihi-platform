@@ -133,7 +133,11 @@ jobs:
       - name: Notify platform-ops
         if: startsWith(github.ref, 'refs/tags/v')
         env:
-          GH_TOKEN: ${{ secrets.GH_REPO_PAT }}
+          # NOT GH_REPO_PAT: that one is read-only (it fetches the private
+          # gen-SDK repos in the build above). repository_dispatch needs WRITE
+          # on the target repo, and a token without it gets a 404, not a 403 --
+          # GitHub hides private repos rather than admitting they exist.
+          GH_TOKEN: ${{ secrets.GH_DISPATCH_PAT }}
           IMAGE_NAME: ${{ inputs.image-name }}
         run: |
           set -euo pipefail
