@@ -362,3 +362,18 @@ Not yet verified:
     available size win, but it edits a service repo and is out of scope here.
 11. **`docker-compose.local.yaml` starts no Postgres.** Deliberate — the target
     is Neon; add your own if you want a fully offline loop.
+
+## The tick is off
+
+**The Cloud Scheduler tick is OFF (2026-08-03).** It gave CPU-throttled
+background workers a window every 10 minutes, but it also kept the container
+alive around the clock — so the in-process pollers (outbox drain, feed-ml
+embedding jobs, hold-expiry sweeps) kept querying, and **Neon's compute never
+suspended**: 0.25 CU × 24h = 180 CU-hr/month against a 100 CU-hr free tier,
+exhausted in ~17 days. With the tick off, the container sleeps ~15 min after
+the last request and Neon suspends ~5 min later, so idle is genuinely idle on
+both sides. The trade is a ~3–5s cold start for the first visitor after a
+quiet spell. Background work now runs only when there is traffic — which is
+sound, since the events it drains are created by that traffic. The
+`/internal/tick` endpoint still exists; curl it to force a drain.
+
