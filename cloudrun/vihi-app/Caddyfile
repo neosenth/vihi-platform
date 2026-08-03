@@ -46,6 +46,15 @@
 		respond "ok" 200
 	}
 
+	# ---- daily account-deletion job -------------------------------------
+	# Deletions are scheduled 30 days out and the in-process ticker only runs
+	# while a container happens to be alive. Cloud Scheduler POSTs here daily so
+	# the obligation does not depend on somebody visiting the site. The
+	# shared-secret check lives in user-service; this only routes.
+	handle /internal/process-deletions {
+		reverse_proxy 127.0.0.1:8001
+	}
+
 	# ---- Cloud Scheduler tick -------------------------------------------
 	# Held open ~20s by the supervisor so request-billed CPU is available for
 	# NATS consumers / outbox drain / hold expiry. See plan Phase 3.3.
