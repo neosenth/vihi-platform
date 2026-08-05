@@ -171,6 +171,6 @@ deploy: ## Build + migrate + deploy + smoke via Cloud Build (MODE=assembly|compi
 .PHONY: deploy-status
 deploy-status: ## Show the most recent Cloud Build and the live revision
 	@gcloud builds list --project $(PROJECT) --limit 1 \
-	  --format="table(id.slice(:8),status,substitutions._TAG)"
+	  --format="table[no-heading](id,status,substitutions._TAG)"
 	@gcloud run services describe vihi-app --region asia-southeast1 --project $(PROJECT) \
-	  --format="value('live: '.concat(status.traffic[0].revisionName))"
+	  --format="value(status.traffic[0].revisionName)" | sed 's/^/live: /' 
