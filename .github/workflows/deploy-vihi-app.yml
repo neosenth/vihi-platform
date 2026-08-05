@@ -13,6 +13,12 @@
 # more than a standard runner should chew through, and Cloud Build gives it 32
 # native amd64 cores. The runner only orchestrates.
 
+# Manual only. There is deliberately NO push trigger: bumping services.lock.json
+# is how a deploy is *prepared*, not how it is fired, and a path filter on
+# cloudrun/vihi-app/** matched that very commit -- so every `make deploy` also
+# raced a second identical pipeline started by the lockfile push. Deploy with
+# `make deploy` (or this workflow's Run button); see DEVELOPMENT.md.
+
 name: deploy-vihi-app
 
 on:
@@ -30,10 +36,6 @@ on:
         type: choice
         options: [assembly, compile]
         default: assembly
-  push:
-    branches: [main]
-    paths:
-      - "cloudrun/vihi-app/**"
 
 permissions:
   contents: read
