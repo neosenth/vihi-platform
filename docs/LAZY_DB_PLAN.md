@@ -106,6 +106,34 @@ fails the deploy rather than reaching users.
 **Expected:** bot traffic → 0 CU-hr. Neon awake only while the app is genuinely
 used. **$0 when nobody uses it**, which is the actual requirement.
 
+### Phase 3 results (2026-08-07)
+
+✅ **Neon suspends while the container is still alive and serving.** Observed at
+22:04 and again at 22:45 — endpoint `idle`, container up and logging. This is the
+headline result: under the old behaviour a live container kept Neon awake
+permanently (that was the whole tick-era finding), so this alone means the
+background loops no longer touch Postgres.
+
+✅ **Bot-shaped requests to a live container do not wake Postgres.**
+`/wp-admin/install.php`, `/.env`, `/robots.txt`, `/`, `/terms` all served
+(404/404/200/200/200) with `last_active` unmoved.
+
+🐛 **Found and fixed by measurement, not review:** the first run still woke
+Postgres at boot **+10 minutes** with no HTTP request in between (boot 21:58:39,
+DB woken 22:08:45). Four idle ceilings were 10 minutes — *below* the ~15-minute
+container lifetime — so the loop always reached them. Raised to 60 min / 3600 s
+in booking v0.0.89, verification v0.0.23, feed-ml v0.0.21. **A ceiling below the
+container's life is not a ceiling.** Generalised rule: every interval gating a DB
+query must be compared against the container lifetime, not just its ramp rate.
+
+⏳ **Not yet proven: the cold-start path.** The first attempt hit a warm
+container, so it did not exercise boot. Bot traffic keeps resetting the
+15-minute idle timer, so a genuine cold window is being waited for. Note the
+NATS `account deletion fetch failed` burst is **not** a reliable cold-start
+signature — it also appears on a warm CPU-throttled container. Confirm a real
+boot via `[supervisor] started <proc> (pid N)` lines or a distinct
+`run.googleapis.com/instance_id`.
+
 ---
 
 ## Why this beats the Cloudflare option
