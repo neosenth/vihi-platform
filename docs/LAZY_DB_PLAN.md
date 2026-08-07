@@ -126,13 +126,50 @@ in booking v0.0.89, verification v0.0.23, feed-ml v0.0.21. **A ceiling below the
 container's life is not a ceiling.** Generalised rule: every interval gating a DB
 query must be compared against the container lifetime, not just its ramp rate.
 
-⏳ **Not yet proven: the cold-start path.** The first attempt hit a warm
-container, so it did not exercise boot. Bot traffic keeps resetting the
-15-minute idle timer, so a genuine cold window is being waited for. Note the
-NATS `account deletion fetch failed` burst is **not** a reliable cold-start
-signature — it also appears on a warm CPU-throttled container. Confirm a real
-boot via `[supervisor] started <proc> (pid N)` lines or a distinct
-`run.googleapis.com/instance_id`.
+✅ **PROVEN 2026-08-07T01:43 — a cold start no longer touches Postgres.**
+Clean test, control-plane only (SQL would itself wake the compute):
+
+```
+container dead, Neon suspended     suspend_compute 01:43:15
+ONE static request to /terms       01:43:30 -> 200 in 11.3s   (11.3s = real cold start)
+90s later, Neon operations log     latest start_compute STILL 01:23:30
+Neon state                         idle
+```
+
+✅ **And the app still works.** A real RPC straight after woke the database and
+returned real data: `ListServiceCategories` 200 in 1.24s, `start_compute`
+01:46:28. Full smoke 13/13.
+
+**Net: bots cold-start a container for free; only genuine use costs database time.**
+
+🚨 **Root cause was `vihi-ai-service`, and it needed fixing in TWO layers.**
+`asyncpg.create_pool()` opens `min_size` connections eagerly at startup, so every
+boot dialled Postgres. Setting the service's own default to 0 (v0.0.42) did
+**nothing**, because `supervisor/processes.go` hardcoded
+`"DB_MIN_OPEN_CONNS": "1"` for it and the env beats the code. Rule: after fixing
+a pool default in a service, grep `processes.go` for an override.
+
+The tell was a gap between one service's own log lines — ai-service logged
+`Initializing` 00:56:18 and `initialized` 00:56:38 with Neon's `start_compute` at
+00:56:34; those 20s were it blocked waiting for the compute to boot.
+
+### Methodology notes (both of these cost a whole experiment)
+
+- **Measuring with SQL destroys the measurement.** Neon's SQL-over-HTTP endpoint
+  wakes the compute, so a `pg_stat_*` baseline snapshot *is itself* a
+  `start_compute` — mine landed 20s before the request under test. Use only the
+  control-plane API (`/operations`, `/endpoints`).
+- **`pg_stat_database` deltas cannot attribute a wake.** `stats_reset` is null on
+  Neon (counters never reset), and once the compute is up Postgres's own
+  autovacuum launcher touches *every* database — producing a uniform "all 15 DBs
+  active" table that describes the compute being awake, not who woke it. Use
+  `pg_stat_activity` sorted by `backend_start`; note `application_name` reads
+  `pgbouncer` for every app connection through Neon's pooler, so identify by
+  `datname` + `backend_start`.
+- **`[supervisor] started <proc> (pid N)` is the reliable boot marker.** The NATS
+  `account deletion fetch failed` burst is **not** — it also appears on a warm
+  CPU-throttled container, and it briefly fooled me into reading a warm test as a
+  cold one. Cold-start latency is the other tell: ~11s vs ~0.3s warm.
 
 ---
 
