@@ -141,6 +141,29 @@ returned real data: `ListServiceCategories` 200 in 1.24s, `start_compute`
 
 **Net: bots cold-start a container for free; only genuine use costs database time.**
 
+✅ **Re-verified on the production assembly build** (`vihi-app-00019-46h`, built
+from lockfile-pinned GHCR images rather than local source): container dead and
+Neon suspended at 08:32:15, one static request at 08:54:33 → 200 in 11.7s, and
+**no `start_compute` followed**.
+
+### Measured outcome
+
+| stage | duty | projected |
+|---|---|---|
+| tick era (before any of this work) | 100% | 180 CU-hr/mo |
+| after nudge + 60-min ceiling | 73% | 133 CU-hr/mo |
+| **after lazy-DB** | **41%** | **75 CU-hr/mo** |
+
+Clean 4h window, no deploys or tests inside it. **Under the 100 CU-hr free tier
+→ bill is ₹0**, with ~25% headroom.
+
+**Not literally zero, and that is expected.** Bots keep containers alive — one
+stretch ran 54 minutes — and a container that lives that long legitimately
+reaches its 30/60-minute maintenance jobs (recompute candidate stats,
+incremental bootstrap, integrity sweep). Five wakes in six hours. The next lever,
+if headroom ever gets tight, is raising those job intervals; not done here
+because 75/100 does not justify degrading real maintenance work.
+
 🚨 **Root cause was `vihi-ai-service`, and it needed fixing in TWO layers.**
 `asyncpg.create_pool()` opens `min_size` connections eagerly at startup, so every
 boot dialled Postgres. Setting the service's own default to 0 (v0.0.42) did
