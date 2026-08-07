@@ -4,22 +4,21 @@
 bots wake Cloud Run around the clock. No Cloudflare, no paid tier, no DNS
 surgery on the domain the App Store app depends on.
 
-**Status:** Phases 1–2 **BUILT + DEPLOYED** 2026-08-07 (revision
-`vihi-app-00015-jmk`, 13 services). Phase 3 verification in progress.
+**Status:** ✅ **DONE AND VERIFIED 2026-08-07.** All three phases complete.
+Live revision `vihi-app-00019-46h` (assembly build from GHCR, lockfile-pinned),
+15 services changed. A cold start no longer touches Postgres; a real request
+still does. Smoke 13/13.
 
-> ⚠️ **Deployed via `make deploy MODE=compile`, not from GHCR images**, because
-> GitHub Actions was in a **major outage** that day (incident 2026-08-06T15:22Z —
-> webhook triggers throttled, so none of the 13 pushed tags built). All commits
-> and tags ARE pushed. **`services.lock.json` still pins the pre-change tags and
-> does not describe what is running** — when Actions recovers, re-push the tags,
-> let the images build, then `lockfile_update.py --write` and redeploy in
-> assembly mode so the lockfile matches reality again.
+> **Deploy note:** during this work GitHub Actions had a ~10h **major outage**
+> (2026-08-06T15:22Z, webhook triggers throttled), so none of the pushed tags
+> built and the intermediate deploys ran `make deploy MODE=compile` from the
+> local tree. After recovery every tag was re-pushed and built, the lockfile was
+> updated, and prod was redeployed in assembly mode — **`vihi-app-00019-46h` /
+> `pack-20260807-1351`, lockfile == reality.**
 >
-> Diagnosis trap worth remembering: `gh run list --limit 1` returns the newest
-> run *that exists* — the previous tag's — so `gh run watch` reported **success**
-> for builds that never started. Assert the run's tag matches the one you pushed.
-
----
+> Trap worth remembering: `gh run list --limit 1` returns the newest run *that
+> exists* — the previous tag's — so `gh run watch` reported **success** for
+> builds that never started. Assert the run's tag matches the one you pushed.
 
 ## The measurement that motivates this
 
