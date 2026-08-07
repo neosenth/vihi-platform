@@ -761,7 +761,17 @@ var allProcs = []Proc{
 			"SERVER_PORT":              "8013",
 			"SERVER_ENABLE_REFLECTION": "true",
 			"DB_MAX_OPEN_CONNS":        "${DB_MAX_OPEN_CONNS:-3}",
-			"DB_MIN_OPEN_CONNS":        "1",
+			// 0, not 1: ai-service uses asyncpg, whose create_pool() opens
+			// min_size connections EAGERLY during startup. At 1 this env var
+			// overrode the service's own lazy default and made every container
+			// boot dial Postgres -- including boots caused by bots hitting the
+			// static marketing site -- waking the database for ~20 minutes
+			// before anyone had asked this service for anything.
+			// Measured: boot 00:55:36, ai-service "Initializing" 00:56:18,
+			// Neon start_compute 00:56:34, "initialized" 00:56:38 -- the 20s
+			// gap was this service waiting for the database to wake up.
+			// See LAZY_DB_PLAN.md.
+			"DB_MIN_OPEN_CONNS":        "0",
 			"DATABASE_URL":             databaseURL("vihi_ai_db"),
 			"PYTHONUNBUFFERED":         "1",
 
