@@ -622,6 +622,7 @@ var allProcs = []Proc{
 			"SERVICE_PORT":              "8019",
 			"SERVICE_ENABLE_REFLECTION": "true",
 			"ADMIN_TOTP_ISSUER":         "ViHi Console",
+			"VIDEO_SERVICE_BASE_URL":    urlVideo,
 			"ADMIN_SESSION_TTL":         "8h",
 			"ADMIN_LOGIN_CHALLENGE_TTL": "10m",
 			"DB_CONN_MAX_LIFETIME":      "30m",

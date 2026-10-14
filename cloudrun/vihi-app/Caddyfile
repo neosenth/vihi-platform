@@ -85,6 +85,10 @@
 				flush_interval -1
 			}
 		}
+		# Staff-authorized professional migration HTTP API.
+		handle /professional-migrations/* {
+			reverse_proxy 127.0.0.1:8019
+		}
 		# Curated catalog/banner uploads (was `location /catalog-media/`)
 		handle /catalog-media/* {
 			reverse_proxy 127.0.0.1:8019 {

@@ -18,7 +18,7 @@
   "registry": "ghcr.io/neosenth",
   "services": {
     "gateway": "v0.0.74",
-    "user-service": "v0.0.108",
+    "user-service": "v0.0.109",
     "video-service": "v0.0.76",
     "interaction-service": "v0.0.46",
     "chat-service": "v0.0.78",
@@ -29,7 +29,7 @@
     "booking-service": "v0.0.89",
     "content-service": "v0.0.36",
     "verification-service": "v0.0.23",
-    "admin-service": "v0.0.29",
+    "admin-service": "v0.0.30",
     "localization-service": "v0.0.21",
     "ai-service": "v0.0.42",
     "feed-ml": "v0.0.21",
